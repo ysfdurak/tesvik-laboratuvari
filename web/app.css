@@ -1,0 +1,168 @@
+/* Teşvik Laboratuvarı
+   Düzen: üstte sekmeler (Kural, Ekip, Sonuç, Açıklar, Karşılaştır). Kural sekmesinde solda blok düzenleyici,
+   sağda kuralın düz okunuşu. Tasarım ailesi Kıyas, Sorgu Haritası ve Sentetik Veri Atölyesi ile ortak; vurgu rengi toprak turuncusu. */
+:root {
+  --bg: #F3EFEA; --surface: #FFFFFF; --sunken: #EAE3DA; --ink: #241A12; --muted: #66574B; --line: #D9CEC2;
+  --accent: #9A4A08; --accent-ink: #FFFFFF; --accent-soft: #F6E7D8;
+  --high: #B42318; --mid: #8A5A0B; --ok: #1E6B45; --sec: #2F6690; --sec-soft: #DCE8F2; --code: #F8F4EF;
+  --f-display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #17120E; --surface: #211A14; --sunken: #2B221A; --ink: #F1E8DF; --muted: #B5A595; --line: #3D3127;
+  --accent: #F2A35E; --accent-ink: #2A1503; --accent-soft: #3A2716;
+  --high: #FF8A7A; --mid: #E8B65A; --ok: #6FD3A0; --sec: #8CC2EA; --sec-soft: #1E3346; --code: #1B1510; color-scheme: dark;
+} }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--f-body); margin: 0 }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; display: grid; gap: 18px }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0 }
+.h3 { font-size: 18px; font-weight: 650 }
+button, select, input { font: inherit; color: inherit }
+button, select { cursor: pointer }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+a { color: var(--accent) }
+.muted { color: var(--muted) } .m0 { margin: 0 } .fs13 { font-size: 13px }
+.bar { display: flex; justify-content: flex-end; gap: 16px; font-size: 13.5px; flex-wrap: wrap }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; justify-self: start }
+.link.tehlike { color: var(--high) }
+.top h1 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em }
+.lead { color: var(--muted); max-width: 80ch; margin: 10px 0 0 }
+.giris { margin: 0; font-size: 14px; border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; max-width: 90ch }
+
+/* sekmeler */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
+.tab { border: 0; background: none; padding: 9px 14px; font-weight: 600; font-size: 15px; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; display: flex; gap: 6px; align-items: center }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent) }
+.tab .sayac { font-size: 11.5px; background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: 0 6px; line-height: 17px }
+.tab .sayac.yok { background: var(--sunken); color: var(--muted) }
+.panel { display: grid; gap: 16px; min-width: 0 }
+
+.kutu { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 14px; min-width: 0 }
+.kgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 16px; align-items: start }
+.okunus { position: sticky; top: 12px }
+.okunus ul { margin: 0; padding-left: 18px; display: grid; gap: 6px }
+.etiket { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted) }
+.kurallar { display: grid; gap: 6px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 12px; font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+.chip.ekle { border-style: dashed; color: var(--accent) }
+.iki { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end }
+label { display: grid; gap: 3px; font-size: 13.5px; min-width: 0 }
+label.dar { max-width: 220px }
+input[type=number], input[type=text], input:not([type]), select { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 6px 8px; width: 100%; min-width: 0 }
+.cbx { display: flex; gap: 6px; align-items: center }
+.cbx input { width: auto }
+
+.bloklar { display: grid; gap: 10px }
+.blok { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 5px; padding: 10px 12px; display: grid; gap: 10px; background: var(--surface) }
+.blok.kapi { border-left-color: var(--sec) }
+.blok header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline }
+.blok header b { font: 650 16px/1.2 var(--f-display) }
+.blok header span { font-size: 12.5px; color: var(--muted) }
+.alanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px }
+.basamaklar { display: grid; gap: 6px }
+.basamak { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end }
+.blokEkle { display: flex; gap: 8px; flex-wrap: wrap }
+.blokEkle select { width: auto; flex: 1 1 200px }
+.bos { color: var(--muted); font-size: 14px; margin: 0 }
+
+.ana { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 5px; padding: 10px 16px; font-weight: 600; font-size: 15px; justify-self: start }
+.ana[disabled] { opacity: .6; cursor: progress }
+.ikinci { border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: 5px; padding: 6px 12px; font-weight: 600 }
+.mini { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 4px 8px; font-size: 13px }
+
+/* ekip */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; max-width: 100%; flex-wrap: wrap; justify-self: start }
+.segb { border: 0; background: var(--surface); padding: 7px 12px; font-size: 14px; font-weight: 500 }
+.segb + .segb { border-left: 1px solid var(--line) }
+.segb[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+.tipler { display: grid; gap: 0 }
+.tipSatir { display: grid; grid-template-columns: 130px minmax(0, 1fr) 90px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line) }
+.tipSatir b { font-weight: 600 }
+.tipSatir input { text-align: right }
+.ortam { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: start }
+.ortam small { font-size: 12px; color: var(--muted) }
+.ortam .cbx { grid-column: 1 / -1 }
+.param summary { cursor: pointer; font-weight: 600; font-size: 14px }
+.dosya input { font-size: 14px }
+.eylem { display: flex; gap: 12px 16px; flex-wrap: wrap; align-items: center }
+.not { font-size: 13px; color: var(--muted); margin: 0 }
+.uyari { font-size: 13.5px; color: var(--mid); margin: 0 }
+.hata { color: var(--high); font-weight: 500 }
+
+/* sonuç */
+.ozet { font: 600 clamp(18px, 2.2vw, 22px)/1.35 var(--f-display); margin: 0; max-width: 80ch }
+.kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px }
+.k { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0 }
+.k span { font-size: 12.5px; color: var(--muted) }
+.k b { font: 700 24px/1.15 var(--f-display); font-variant-numeric: tabular-nums }
+.k small { font-size: 12px; color: var(--muted) }
+.k .iyi { color: var(--ok) } .k .kotu { color: var(--high) }
+.grafikler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 14px }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0 }
+figcaption b { font: 650 16px/1.25 var(--f-display); display: block }
+figcaption span { font-size: 12.5px; color: var(--muted) }
+svg { display: block; width: 100%; height: auto; font-family: var(--f-body) }
+svg text { fill: var(--ink); font-size: 11px }
+svg .ac { fill: var(--muted) }
+svg .bar0 { fill: var(--sec) } svg .bar1 { fill: var(--accent) }
+svg .ref { stroke: var(--ink); stroke-dasharray: 4 3; stroke-width: 1 }
+svg .esk { stroke: var(--accent); stroke-width: 1.5 }
+svg .izg { stroke: var(--line); stroke-width: 1 }
+svg .nk { fill: var(--accent); stroke: var(--surface); stroke-width: 1 } svg .nk0 { fill: var(--sec); stroke: var(--surface); stroke-width: 1 }
+.lej { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; flex-wrap: wrap }
+.lej i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px }
+.lej .l0 { background: var(--sec) } .lej .l1 { background: var(--accent) }
+.tablo { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; background: var(--sunken); white-space: nowrap }
+td.say, th.say { text-align: right; white-space: nowrap }
+.kisi td:first-child, .kisi th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1 }
+.kisi th:first-child { background: var(--sunken) }
+.etk { display: inline-block; font-size: 11.5px; border-radius: 9px; padding: 0 7px; margin: 1px 2px 1px 0; background: var(--sunken); white-space: nowrap }
+.etk.k1 { background: var(--accent-soft); color: var(--accent) } .etk.k2 { background: var(--sec-soft); color: var(--sec) }
+.dogrula { font-size: 13px; color: var(--muted); margin: 0 }
+.efor { display: inline-block; width: 46px; height: 6px; background: var(--sunken); border-radius: 3px; vertical-align: middle; margin-left: 6px; position: relative; overflow: hidden }
+.efor i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent) }
+.d0 { width: 0 } .d1 { width: 10% } .d2 { width: 20% } .d3 { width: 30% } .d4 { width: 40% } .d5 { width: 50% } .d6 { width: 60% } .d7 { width: 70% } .d8 { width: 80% } .d9 { width: 90% } .d10 { width: 100% }
+
+/* açıklar */
+.bulgular { display: grid; gap: 12px }
+.bulgu { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--mid); border-radius: 6px; padding: 12px 14px; display: grid; gap: 8px }
+.bulgu.yuksek { border-left-color: var(--high) } .bulgu.dusuk { border-left-color: var(--line) }
+.bulgu h3 { font-size: 17px; font-weight: 650 }
+.bulgu p { margin: 0 }
+.onem { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mid) }
+.yuksek .onem { color: var(--high) }
+.oneri { font-size: 14px; background: var(--code); border-radius: 4px; padding: 6px 9px }
+.denemeSonuc { display: grid; gap: 8px }
+.denemeSonuc .tablo { max-width: 640px }
+.iyi { color: var(--ok); font-weight: 600 } .kotu { color: var(--high); font-weight: 600 }
+
+/* karşılaştır */
+.kars td.en { font-weight: 700; color: var(--ok) }
+.kars th small { display: block; font-weight: 400; text-transform: none; letter-spacing: 0 }
+
+.durum { margin: 0; font-size: 13.5px; color: var(--muted); min-height: 1.5em }
+.alt { border-top: 1px solid var(--line); padding-top: 12px; font-size: 12.5px; color: var(--muted); display: grid; gap: 4px }
+
+@media (max-width: 860px) {
+  .kgrid { grid-template-columns: minmax(0, 1fr) }
+  .okunus { position: static }
+}
+@media (max-width: 520px) {
+  .iki { grid-template-columns: 1fr }
+  .tipSatir { grid-template-columns: 1fr 80px; }
+  .tipSatir .muted { grid-column: 1 / -1; grid-row: 2; font-size: 12.5px }
+  .tab { padding: 9px 10px; font-size: 14px }
+  .k b { font-size: 21px }
+  .basamak { grid-template-columns: 1fr 1fr auto }
+}
+.panel > * { min-width: 0 }
+#sonuc, #aciklar, #kars { display: grid; gap: 14px; min-width: 0 }
+#sonuc > *, #kars > * { min-width: 0 }

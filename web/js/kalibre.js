@@ -1,0 +1,131 @@
+// Teşvik Laboratuvarı · dökümden kalibrasyon: kişi, dönem, satır, hata, saat (ve isteğe bağlı zor iş payı)
+// sütunlarından kişi başına hız (v) ve hata oranı (k) çıkarılır. Model, BUGÜNKÜ kurala göre bugünkü
+// davranışı tutturacak biçimde sabit nokta yinelemesiyle ayarlanır. Davranış eğilimleri (teşvike duyarlılık,
+// dürüstlük, yardım) veriden çıkmaz: tip varsayılanı olarak kalır ve öyle işaretlenir.
+import { TIPLER, OZEN } from './model.js';
+import { kisiDuzelt, ortamDuzelt } from './ekip.js';
+import { kuralDuzelt } from './kural.js';
+import { denge } from './denge.js';
+
+const sade = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
+const ADLAR = {
+  kisi: ['kisi', 'personel', 'calisan', 'adsoyad', 'ad', 'isim', 'sicil', 'sicilno', 'toplayici', 'person', 'name', 'employee', 'worker', 'kullanici', 'user'],
+  donem: ['hafta', 'ay', 'donem', 'tarih', 'gun', 'week', 'month', 'period', 'date', 'day'],
+  satir: ['satir', 'satirsayisi', 'adet', 'miktar', 'toplanan', 'toplanansatir', 'cikti', 'lines', 'units', 'qty', 'quantity', 'output', 'picks'],
+  hata: ['hata', 'hatasayisi', 'yanlis', 'error', 'errors', 'mistakes'],
+  saat: ['saat', 'calismasaati', 'calisilansaat', 'sure', 'hours', 'hour', 'workhours'],
+  zor: ['zor', 'zorpay', 'zorsatir', 'zorsatirsayisi', 'zororan', 'hard', 'hardshare', 'hardlines'],
+};
+export function sayiOku(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v == null ? '' : v).trim().replace(/\s|%|₺/g, '');
+  if (!s) return NaN;
+  const nv = s.lastIndexOf(','), nn = s.lastIndexOf('.');
+  if (nv >= 0 && nn >= 0) s = nv > nn ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (nv >= 0) s = s.replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s); return Number.isFinite(n) ? n : NaN;
+}
+
+// rows: dizi dizileri (ilk anlamlı satır başlık). Dönüş: { kayitlar, sutunlar, eksik }
+export function dokumOku(rows) {
+  const R = (rows || []).filter(r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''));
+  for (let h = 0; h < Math.min(10, R.length); h++) {
+    const bas = R[h].map(sade), sut = {};
+    for (const [k, adlar] of Object.entries(ADLAR)) {
+      let i = bas.findIndex(b => adlar.includes(b));
+      if (i < 0) i = bas.findIndex(b => b && adlar.some(a => a.length >= 4 && b.startsWith(a)));
+      if (i >= 0 && !Object.values(sut).includes(i)) sut[k] = i;
+    }
+    if (sut.kisi != null && sut.satir != null && sut.saat != null) {
+      const zorBaslik = sut.zor != null ? bas[sut.zor] : '';
+      const kayitlar = [];
+      for (const r of R.slice(h + 1)) {
+        const kisi = String(r[sut.kisi] ?? '').trim(); if (!kisi) continue;
+        kayitlar.push({ kisi, donem: sut.donem != null ? String(r[sut.donem] ?? '') : '', satir: sayiOku(r[sut.satir]), saat: sayiOku(r[sut.saat]),
+          hata: sut.hata != null ? sayiOku(r[sut.hata]) : NaN, zor: sut.zor != null ? sayiOku(r[sut.zor]) : NaN });
+      }
+      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [] };
+    }
+  }
+  const eksik = []; const bas = (R[0] || []).map(sade);
+  for (const k of ['kisi', 'satir', 'saat']) if (!bas.some(b => ADLAR[k].includes(b))) eksik.push(k);
+  return { kayitlar: [], sutunlar: {}, eksik };
+}
+
+const ortanca = a => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return NaN; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const yuzdelik = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
+
+// kayitlar: dokumOku çıktısı; secenek: { kural (bugünkü), ortam, takmaAd, zorSayi }
+export function kalibreEt(okunan, secenek = {}) {
+  const kayit = (okunan.kayitlar || []).filter(k => k.satir >= 0 && k.saat > 0);
+  const uyari = [];
+  const atlanan = (okunan.kayitlar || []).length - kayit.length; if (atlanan) uyari.push({ kod: 'atlanan', n: atlanan });
+  const gr = new Map();
+  for (const k of kayit) { if (!gr.has(k.kisi)) gr.set(k.kisi, []); gr.get(k.kisi).push(k); }
+  if (!gr.size) throw Object.assign(new Error('dokumBos'), { code: 'dokumBos' });
+  if (gr.size > 200) throw Object.assign(new Error('cokKisi'), { code: 'cokKisi' });
+  const hataVar = kayit.some(k => Number.isFinite(k.hata)), zorVar = kayit.some(k => Number.isFinite(k.zor));
+  const ortam0 = ortamDuzelt(secenek.ortam);
+  const ozet = [...gr.entries()].map(([ad, ks]) => {
+    const S = ks.reduce((t, k) => t + k.satir, 0), H = ks.reduce((t, k) => t + k.saat, 0);
+    const E = hataVar ? ks.reduce((t, k) => t + (Number.isFinite(k.hata) ? k.hata : 0), 0) : NaN;
+    let f = NaN;
+    if (zorVar) {
+      const zs = ks.filter(k => Number.isFinite(k.zor));
+      const zt = zs.reduce((t, k) => t + (okunan.zorSayi ? k.zor : (k.zor > 1 ? k.zor / 100 : k.zor) * k.satir), 0), st = zs.reduce((t, k) => t + k.satir, 0);
+      if (st > 0) f = Math.min(1, zt / st);
+    }
+    const oranlar = ks.filter(k => k.saat > 0).map(k => k.satir / k.saat), ort = oranlar.reduce((t, x) => t + x, 0) / oranlar.length;
+    const cv = oranlar.length >= 4 && ort > 0 ? Math.sqrt(oranlar.reduce((t, x) => t + (x - ort) ** 2, 0) / (oranlar.length - 1)) / ort : NaN;
+    return { ad, S, H, E, f, donem: ks.length, cv, saatDonem: H / ks.length };
+  });
+  const zorPay = zorVar ? (() => { const a = ozet.filter(o => Number.isFinite(o.f)); const st = a.reduce((t, o) => t + o.S, 0); return st ? a.reduce((t, o) => t + o.f * o.S, 0) / st : ortam0.zorPay; })() : ortam0.zorPay;
+  // dönem uzunluğu: dönem başına saat ≤ 12 gün, ≤ 60 hafta, üstü ay
+  const sd = ortanca(ozet.map(o => o.saatDonem)), donemTuru = sd <= 12 ? 'gun' : sd <= 60 ? 'hafta' : 'ay';
+  const cvO = ortanca(ozet.map(o => o.cv));
+  const dalga = Number.isFinite(cvO) ? Math.min(0.2, Math.max(0.02, cvO / Math.sqrt(donemTuru === 'gun' ? 22 : donemTuru === 'hafta' ? 4.3 : 1))) : ortam0.dalga;
+  const ortam = ortamDuzelt({ ...ortam0, zorPay, dalga });
+  const z = ortam.zorKat;
+  // ilk tahmin ve tip ataması
+  const v0 = ozet.map(o => (o.S / o.H) * (1 + (Number.isFinite(o.f) ? o.f : zorPay) * (z - 1)));
+  const k0 = ozet.map(o => Number.isFinite(o.E) && o.S > 0 ? o.E / o.S * 1000 : NaN);
+  const vP75 = yuzdelik(v0, 0.75), kP50 = ortanca(k0), kP25 = Number.isFinite(kP50) ? yuzdelik(k0.filter(Number.isFinite), 0.25) : NaN;
+  const hMed = ortanca(ozet.map(o => o.H)), dMax = Math.max(...ozet.map(o => o.donem));
+  let kisiler = ozet.map((o, i) => {
+    let tip = 'ortalama';
+    if (o.H < 0.5 * hMed || o.donem < 0.5 * dMax) tip = 'yeni';
+    else if (Number.isFinite(k0[i]) && k0[i] <= kP25) tip = 'titiz';
+    else if (v0[i] >= vP75 && (!Number.isFinite(k0[i]) || k0[i] >= kP50)) tip = 'hizli';
+    const t = TIPLER[tip], oz = OZEN[t.q0];
+    const ad = secenek.takmaAd === false ? o.ad : (secenek.dil === 'en' ? 'Person ' : 'Kişi ') + String(i + 1).padStart(2, '0');
+    return kisiDuzelt({ ...t, tip, ad, v: v0[i] / (t.e0 * oz.hiz), k: Number.isFinite(k0[i]) ? k0[i] / oz.hata : t.k, kaynak: { v: 'dokum', k: Number.isFinite(k0[i]) ? 'dokum' : 'tip' } }, i);
+  });
+  if (!hataVar) uyari.push({ kod: 'hataYok' });
+  for (const o of ozet) if (o.donem < 2 || o.H < 20) { uyari.push({ kod: 'azVeri', ad: secenek.takmaAd === false ? o.ad : null }); break; }
+  // sabit nokta: bugünkü kurala göre tahmin edilen hız ve sayılan hata gözlenene eşit olsun
+  const kural = kuralDuzelt(secenek.kural || { bloklar: [] });
+  const hedefHiz = ozet.map(o => o.S / o.H), hedefHata = k0;
+  let D, fark = { hiz: 0, hata: 0 }, en = null;
+  // Efor ızgarası basamaklı olduğu için tam eşitlik her zaman bulunmaz: yarı adımla (sönümlü) yaklaşılır, en iyi tur tutulur.
+  for (let t = 0; t < 14; t++) {
+    D = denge(kisiler, kural, ortam, { tohum: 1 });
+    let mh = 0, me = 0, ne = 0;
+    const once = kisiler;
+    const yeni = kisiler.map((p, i) => {
+      const pr = D.P[i], x = D.X[i], hiz = pr.T > 0 ? pr.L / pr.T : 0;
+      const gizli = pr.E * x.g, sayilan = pr.E - gizli + gizli * D.c.aud, hata = pr.L > 0 ? sayilan / pr.L * 1000 : 0;
+      mh += Math.abs(hiz / hedefHiz[i] - 1);
+      const s = t < 2 ? 1 : 0.5, y = { ...p, v: hiz > 0 ? p.v * (hedefHiz[i] / hiz) ** s : p.v };
+      if (Number.isFinite(hedefHata[i]) && hata > 0) { me += Math.abs(hata / Math.max(1e-9, hedefHata[i]) - 1) * (hedefHata[i] > 0 ? 1 : 0); ne++; y.k = hedefHata[i] > 0 ? p.k * hedefHata[i] / hata : 0; }
+      return kisiDuzelt(y, i);
+    });
+    fark = { hiz: mh / kisiler.length, hata: ne ? me / ne : null };
+    const puan = fark.hiz + (fark.hata || 0);
+    if (!en || puan < en.puan) en = { puan, kisiler: once, fark };
+    kisiler = yeni;
+    if (fark.hiz < 0.002 && (fark.hata == null || fark.hata < 0.005)) break;
+  }
+  kisiler = en.kisiler; fark = en.fark;
+  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
+}

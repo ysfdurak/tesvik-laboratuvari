@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teşvik Laboratuvarı · Prim kuralını uygulamadan önce dene</title>
+<meta name="description" content="Prim ve teşvik kurallarını uygulamadan önce deneyin: simülasyondaki çalışanlar kurala kendi çıkarlarına göre tepki verir; kolay iş seçme, eşikte durma, ekip priminde bedavacılık, hata gizleme ve maliyet sayılarla görünür. Hesap tarayıcıda yapılır.">
+<link rel="canonical" href="https://tesvik.ysfdurak.com/">
+<link rel="alternate" hreflang="tr" href="https://tesvik.ysfdurak.com/">
+<link rel="alternate" hreflang="en" href="https://tesvik.ysfdurak.com/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://tesvik.ysfdurak.com/">
+<meta property="og:title" content="Teşvik Laboratuvarı">
+<meta property="og:description" content="Prim kuralını uygulamadan önce dene: kim kolay işi kapar, kime yük biner, neye mal olur.">
+<meta property="og:url" content="https://tesvik.ysfdurak.com/">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239A4A08'/%3E%3Cg fill='%23fff'%3E%3Crect x='6' y='20' width='4' height='6' rx='1'/%3E%3Crect x='12' y='15' width='4' height='11' rx='1'/%3E%3Crect x='18' y='10' width='4' height='16' rx='1' opacity='.6'/%3E%3Ccircle cx='24' cy='8' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="bar" aria-label="Bağlantılar">
+    <a href="https://github.com/ysfdurak/tesvik-laboratuvari/blob/main/docs/MCP.md" data-i18n="foot.mcp">Claude ile kullan (MCP)</a>
+    <a href="https://github.com/ysfdurak/tesvik-laboratuvari" data-i18n="foot.kaynak">Kaynak kod</a>
+    <button id="langSwitch" class="link" type="button" data-i18n="lang">English</button>
+  </nav>
+  <header class="top">
+    <h1 data-i18n="brand">Teşvik Laboratuvarı</h1>
+    <p class="lead" data-i18n="lead"></p>
+  </header>
+
+  <p class="giris" id="giris"></p>
+  <div class="tabs" role="tablist" id="sekmeler" aria-label="Bölümler"></div>
+
+  <section class="panel" id="p-kural" role="tabpanel" aria-labelledby="t-kural" hidden>
+    <div class="kgrid">
+      <div class="kutu">
+        <div class="kurallar"><span class="etiket" data-i18n="k.kurallar">Kurallar</span><div class="chips" id="kuralSec"></div></div>
+        <div class="iki">
+          <label><span data-i18n="k.ad">Kural adı</span><input id="kAd" maxlength="60" autocomplete="off"></label>
+          <label><span data-i18n="k.sablon">Şablondan başla</span><select id="sablon"></select></label>
+        </div>
+        <label class="dar"><span data-i18n="k.taban">Taban ücret (₺/ay)</span><input id="taban" type="number" min="0" step="500" inputmode="numeric"></label>
+        <h2 class="h3" data-i18n="k.bloklar">Kural blokları</h2>
+        <div id="bloklar" class="bloklar"></div>
+        <div class="blokEkle"><select id="blokTur" aria-label="Blok türü"></select><button type="button" id="blokEkle" class="ikinci" data-i18n="k.blokEkle">Blok ekle</button></div>
+        <button type="button" id="kuralSil" class="link tehlike" data-i18n="k.sil">Bu kuralı sil</button>
+      </div>
+      <aside class="kutu okunus">
+        <h2 class="h3" data-i18n="k.okunus">Kural ne diyor?</h2>
+        <ul id="okunus"></ul>
+        <button type="button" class="ana" id="dene" data-i18n="k.dene">Kuralı dene</button>
+        <p class="muted fs13 m0" id="hizli" aria-live="polite"></p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" id="p-ekip" role="tabpanel" aria-labelledby="t-ekip" hidden>
+    <div class="kutu">
+      <span class="etiket" data-i18n="e.mod">Ekibi nasıl tanımlayalım?</span>
+      <div class="seg" id="ekipMod" role="radiogroup"></div>
+      <div id="tipKutu"></div>
+      <div id="dokumKutu" hidden>
+        <label class="dosya"><span data-i18n="e.dosya">Döküm</span><input type="file" id="dosya" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+        <p class="muted fs13 m0" data-i18n="e.sutunlar"></p>
+        <div class="iki">
+          <label><span data-i18n="e.bugun">Döküm toplanırken geçerli kural</span><select id="bugunKural"></select></label>
+          <label class="cbx"><input type="checkbox" id="takma" checked> <span data-i18n="e.takma">Takma ad</span></label>
+        </div>
+        <div class="eylem"><button type="button" id="ornekDokum" class="link" data-i18n="e.ornek">Örnek döküm indir</button></div>
+        <div id="kalibre" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="kutu">
+      <h2 class="h3" data-i18n="e.ortam">Çalışma ortamı</h2>
+      <div class="ortam" id="ortam"></div>
+      <details class="param"><summary data-i18n="e.param">Tip parametreleri (gelişmiş)</summary><div class="tablo" id="paramTablo"></div></details>
+    </div>
+    <button type="button" class="ana" id="dene2" data-i18n="k.dene">Kuralı dene</button>
+  </section>
+
+  <section class="panel" id="p-sonuc" role="tabpanel" aria-labelledby="t-sonuc" hidden>
+    <div id="sonuc"></div>
+  </section>
+  <section class="panel" id="p-acik" role="tabpanel" aria-labelledby="t-acik" hidden>
+    <div id="aciklar"></div>
+  </section>
+  <section class="panel" id="p-kars" role="tabpanel" aria-labelledby="t-kars" hidden>
+    <div id="kars"></div>
+  </section>
+
+  <p class="durum" id="durum" role="status" aria-live="polite"></p>
+  <footer class="alt">
+    <p class="m0" data-i18n="foot.gizlilik"></p>
+    <p class="m0" data-i18n="foot.lisans"></p>
+  </footer>
+</div>
+<input type="file" id="tarifDosya" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
