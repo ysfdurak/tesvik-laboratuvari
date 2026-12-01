@@ -12,7 +12,7 @@ import JSZip from 'jszip';
 import { SURUM, BLOKLAR, BLOK_SIRA, TIPLER, TIP_SIRA, ORTAM, SINIR } from '../web/js/model.js';
 import { okunus, kuralDuzelt } from '../web/js/kural.js';
 import { SABLONLAR, SABLON_SIRA, sablon } from '../web/js/sablon.js';
-import { calistir, karsilastir, dene, ozetCumle, degisim } from '../web/js/core.js';
+import { calistir, karsilastir, dene, ozetCumle, degisim, duyarlilik } from '../web/js/core.js';
 import { bulguMetni } from '../web/js/acik.js';
 import { kuralRaporu, karsilastirmaRaporu, olcutDeger, OLCUT_SIRA, METIN } from '../web/js/rapor.js';
 import { readWorkbook } from '../web/js/read.js';
@@ -125,6 +125,25 @@ server.registerTool('kurali_dene', {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
   const r = calistir({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum, dogrulama: true });
   return text(kalibreMetni(e.kalibre, dil) + sonucMetni(r, dil, a.kisi_sayisi ?? 12));
+});
+
+server.registerTool('varsayim_duyarliligi', {
+  title: 'Varsayım duyarlılığı',
+  description: 'Kuralın sonucunun davranış varsayımlarına ne kadar bağlı olduğunu gösterir: teşvike duyarlılık ve dürüstlük ×0,5 / ×1,5 ve başka rastgele aylarla yeniden dener; çıktı, birim maliyet ve hata değişiminin aralığını ve sonucun yönünün sağlam olup olmadığını verir. Sonucu tek bir sayı gibi sunmadan önce çağır.',
+  inputSchema: { kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL },
+  annotations: { readOnlyHint: true, openWorldHint: false }
+}, async a => {
+  const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
+  const r = duyarlilik({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum });
+  const y = (x) => (x >= 0 ? '+' : '') + (x * 100).toFixed(1).replace('.', dil === 'en' ? '.' : ',') + '%';
+  const AD = dil === 'en'
+    ? { temel: 'base', duyarlilikDusuk: 'incentive sensitivity ×0.5', duyarlilikYuksek: 'incentive sensitivity ×1.5', durustlukDusuk: 'honesty ×0.5', durustlukYuksek: 'honesty ×1.5', baskaAylar: 'other random months' }
+    : { temel: 'temel', duyarlilikDusuk: 'teşvike duyarlılık ×0,5', duyarlilikYuksek: 'teşvike duyarlılık ×1,5', durustlukDusuk: 'dürüstlük ×0,5', durustlukYuksek: 'dürüstlük ×1,5', baskaAylar: 'başka rastgele aylar' };
+  const satir = r.senaryolar.map((x) => `- ${AD[x.ad]}: ${dil === 'en' ? 'output' : 'çıktı'} ${y(x.degisim.cikti)}, ${dil === 'en' ? 'unit cost' : 'birim maliyet'} ${y(x.degisim.birimMaliyet)}`).join('\n');
+  const hukum = r.saglam
+    ? (dil === 'en' ? 'The direction of the result is the same under all assumptions; the size varies within the range.' : 'Sonucun yönü bütün varsayımlarda aynı; büyüklüğü aralık içinde değişiyor.')
+    : (dil === 'en' ? 'The direction changes with the assumptions: do not present this as a single forecast.' : 'Sonucun yönü varsayıma göre değişiyor: tek bir tahmin gibi sunma.');
+  return text(`${hukum}\n\n${satir}`);
 });
 
 server.registerTool('aciklari_bul', {

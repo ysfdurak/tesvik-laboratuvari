@@ -153,3 +153,15 @@ test('hız: 60 kişi, 4 kural, 20 rastgele ay 3 saniyenin altında', () => {
   assert.equal(k.sonuclar.length, 4); assert.equal(k.sonuclar[0].kisiler.length, 60);
   assert.ok(ms < 3000, `${Math.round(ms)} ms`);
 });
+
+test('GH-032 varsayım duyarlılığı: senaryolar, aralık ve "sağlam mı" kararı', async () => {
+  const { duyarlilik, DUYARLILIK_SENARYOLARI } = await import('../web/js/core.js');
+  const { sablon } = await import('../web/js/sablon.js');
+  const r = duyarlilik({ kural: sablon('adet'), tohum: 3, gerceklesme: 4 });
+  assert.equal(r.senaryolar.length, DUYARLILIK_SENARYOLARI.length);
+  for (const k of ['cikti', 'birimMaliyet', 'hataGercek']) assert.ok(r.aralik[k].en <= r.aralik[k].ust);
+  assert.equal(typeof r.saglam, 'boolean');
+  // Duyarlılık yükselince (eta ×1,5) prim etkisi büyür ya da aynı kalır; asla tersine dönmez.
+  const t = r.senaryolar.find((x) => x.ad === 'temel').degisim.cikti, y = r.senaryolar.find((x) => x.ad === 'duyarlilikYuksek').degisim.cikti;
+  assert.ok(y >= t - 0.02, `eta ×1,5 çıktı değişimi ${y} < temel ${t}`);
+});
