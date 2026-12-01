@@ -65,6 +65,36 @@ export function dene(girdi, bulgu) {
   return { bulgu: b, once, sonra };
 }
 
+/**
+ * Varsayım duyarlılığı (denetim GH-032): sonuç, davranış varsayımlarına ne kadar bağlı?
+ * Kişilerin teşvike duyarlılığı (eta) ve dürüstlüğü (dur) ×0,5 ve ×1,5 ile, ayrıca rastgele ay tohumu değiştirilerek
+ * kural yeniden çalıştırılır. Dönen: her senaryonun primsize göre değişimi ve aralık; "yön" (çıktı artar mı, maliyet
+ * düşer mi) bütün senaryolarda aynıysa sonuç varsayımlara karşı sağlamdır, değilse tek tahmin gibi sunulmamalıdır.
+ * Eta ve dur, kalibrasyonla dökümden ayrılamayan (PROJE_REHBERI §Kalibrasyon) ve en çok tartışılan iki varsayımdır.
+ */
+export const DUYARLILIK_SENARYOLARI = [
+  ['temel', {}], ['duyarlilikDusuk', { eta: 0.5 }], ['duyarlilikYuksek', { eta: 1.5 }],
+  ['durustlukDusuk', { dur: 0.5 }], ['durustlukYuksek', { dur: 1.5 }], ['baskaAylar', { tohum: 7919 }],
+];
+export function duyarlilik(girdi = {}) {
+  const tohum = Math.abs(Math.floor(Number(girdi.tohum) || 1)) % 2147483647 || 1;
+  const temelKisiler = ekipKur(girdi.ekip || {}, tohum);
+  const senaryolar = DUYARLILIK_SENARYOLARI.map(([ad, d]) => {
+    const kisiler = temelKisiler.map((k) => ({ ...k, eta: k.eta * (d.eta ?? 1), dur: k.dur * (d.dur ?? 1) }));
+    const r = calistir({ ...girdi, tohum: d.tohum ?? tohum, gerceklesme: Math.min(Number(girdi.gerceklesme) || 10, 10) }, { kisiler, baz: {} });
+    return { ad, carpan: d, degisim: degisim(r.S, r.B), yuksekAcik: r.bulgular.filter((b) => b.onem === 'yuksek').length };
+  });
+  const aralik = (k) => { const v = senaryolar.map((x) => x.degisim[k]); return { en: Math.min(...v), ust: Math.max(...v) }; };
+  const ayniYon = (k) => { const v = senaryolar.map((x) => Math.sign(Math.round(x.degisim[k] * 1000))); return v.every((y) => y === v[0]); };
+  const sagLam = { cikti: ayniYon('cikti'), birimMaliyet: ayniYon('birimMaliyet') };
+  return {
+    senaryolar,
+    aralik: { cikti: aralik('cikti'), birimMaliyet: aralik('birimMaliyet'), hataGercek: aralik('hataGercek') },
+    saglam: sagLam.cikti && sagLam.birimMaliyet,
+    yonler: sagLam,
+  };
+}
+
 // Tek cümlelik özet
 const yz = (dil, x, d = 1) => dil === 'en' ? bicim(dil, x * 100, d) + '%' : '%' + bicim(dil, x * 100, d);
 const tl = (dil, x) => dil === 'en' ? '₺' + bicim(dil, Math.round(x)) : bicim(dil, Math.round(x)) + ' ₺';

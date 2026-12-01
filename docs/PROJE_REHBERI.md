@@ -173,6 +173,7 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 ## 9. Bilinen sınırlar ve sonraki adımlar
 
 - **Sade model:** sabotaj, kayırma, aylar içinde kuralı öğrenme, yöneticinin kuralı sonradan değiştirmesi yok. Fazla mesai modellenmez (ay sabit saat).
+- **Varsayım duyarlılığı (Aralık 2026, denetim GH-032):** `core.js › duyarlilik` ve MCP `varsayim_duyarliligi`: teşvike duyarlılık (η) ve dürüstlük ×0,5 / ×1,5 ve başka rastgele aylarla kural yeniden denenir; çıktı/maliyet/hata değişiminin aralığı ve "yön sağlam mı" kararı döner. Örnek (20 kişilik varsayılan ekip): satır başı primde çıktı artışı %9 ile %20 arası, yön sağlam. Yön varsayıma göre değişiyorsa sonuç tek tahmin gibi sunulmaz.
 - **Kalibrasyon:** davranış eğilimleri tip varsayılanı; bugünkü kural prim içeriyorsa hız ile duyarlılık ayrılamaz. **Şöyle daha iyi olur:** iki farklı dönemin (prim öncesi / sonrası) dökümü birlikte yüklenirse ikisi ayrılabilir.
 - **Tek ekip:** ekip primi tüm ekibi kapsar; alt ekipler yok.
 - **Sıralama primi:** ortak kesim yaklaşımı, rakiplerin dalgalanmasını ortalama üzerinden alır; düşük akılcılıkta kesin denge olmayabilir (bulgu olarak yazılır).

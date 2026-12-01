@@ -22,7 +22,7 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(here, '../mcp/server.mjs'), dir] }));
   const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); return { text: r.content[0].text, err: !!r.isError }; };
   try {
-    assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['aciklari_bul', 'dokumden_kalibre_et', 'kurali_dene', 'kurallari_karsilastir', 'rapor_kaydet', 'sablonlari_listele']);
+    assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['aciklari_bul', 'dokumden_kalibre_et', 'kurali_dene', 'kurallari_karsilastir', 'rapor_kaydet', 'sablonlari_listele', 'varsayim_duyarliligi']);
     const l = await call('sablonlari_listele', {});
     assert.match(l.text, /\*\*adet\*\*: oran \(0\.3; 0–1000\)/); assert.match(l.text, /\*\*dengeli\*\* \(Dengeli kural\)/); assert.match(l.text, /\*\*bedavaci\*\* \(Bedavacı\)/);
     const d = await call('kurali_dene', { kural: 'adet', kisi_sayisi: 3 });
