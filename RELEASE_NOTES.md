@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## 0.1.1 · 8 Aralık 2026 (ortak arayüz)
+
+- **Klavye.** Yana kayan ekip ve parametre tabloları klavyeyle odaklanıp kaydırılabiliyor (axe: scrollable-region-focusable).
+- **Dokunma alanı.** Başlık bağlantıları telefonda 44 px.
+
 ## 0.1.0 · Kasım 2026 (ilk sürüm)
 
 - Kural blokları: adet, eşik, kademe, ekip (eşit / katkıya göre), sıralama, kalite kapısı, hata kesintisi (primden / ücretten), tavan, hedef yükseltme, denetim; satır ya da zorluğa göre ağırlıklı sayım; düz Türkçe/İngilizce okunuş.

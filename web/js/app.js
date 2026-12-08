@@ -172,7 +172,7 @@ function cizKalibre() {
   const u = r.uyari.map(w => `<p class="uyari">${esc(L('uyari.' + w.kod, { n: w.n }))}</p>`).join('');
   el.innerHTML = `<p class="m0">${esc(L('e.kalibreOzet', { n: r.kisiSayisi, k: r.kayitSayisi, donem: L('donem.' + r.donemTuru), hiz: yz(r.uyum.hiz, 1), hata: r.uyum.hata == null ? '—' : yz(r.uyum.hata, 1), tipler }))}</p>${u}
     <p class="not">${esc(L('e.kalibreNot'))}</p>
-    <div class="tablo"><table class="kisi"><thead><tr><th>${esc(L('e.ad'))}</th><th>${esc(L('e.tipBaslik'))}</th><th class="say">${esc(L('e.hiz'))}</th><th class="say">${esc(L('e.hataO'))}</th><th>${esc(L('e.kaynak'))}</th></tr></thead><tbody>
+    <div class="tablo" tabindex="0"><table class="kisi"><thead><tr><th>${esc(L('e.ad'))}</th><th>${esc(L('e.tipBaslik'))}</th><th class="say">${esc(L('e.hiz'))}</th><th class="say">${esc(L('e.hataO'))}</th><th>${esc(L('e.kaynak'))}</th></tr></thead><tbody>
     ${S.ekip.kisiler.map((p, i) => `<tr><td>${esc(p.ad)}</td><td><select data-kisiTip="${i}" aria-label="${esc(p.ad)}">${TIP_SIRA.map(x => `<option value="${x}"${x === p.tip ? ' selected' : ''}>${esc(L('tipAd.' + x))}</option>`).join('')}</select></td>
       <td class="say">${esc(bicim(S.lang, p.v * p.e0 * OZEN[p.q0].hiz, 1))}</td><td class="say">${esc(bicim(S.lang, p.k * OZEN[p.q0].hata, 2))}</td><td>${esc(p.kaynak.v === 'dokum' ? L('e.dokumden') : L('e.tipten'))}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -254,7 +254,7 @@ const NEDEN_SINIF = { kolayIs: 'k1', gizliyor: 'k1', vazgecti: 'k1', esikteDuruy
 function kisiTablosu(r) {
   const T = D(), ned = METIN[S.lang].nedenler, o = r.ortam;
   const d = e => 'd' + Math.max(0, Math.min(10, Math.round((e - o.eMin) / (o.eMax - o.eMin) * 10)));
-  return `<div class="tablo"><table class="kisi"><thead><tr>${['ad', 'tip', 'efor', 'ozen', 'kolay', 'zor', 'satir', 'hata', 'prim', 'neden'].map(c => `<th${['efor', 'zor', 'satir', 'hata', 'prim'].includes(c) ? ' class="say"' : ''}>${esc(T.sut[c])}</th>`).join('')}</tr></thead><tbody>
+  return `<div class="tablo" tabindex="0"><table class="kisi"><thead><tr>${['ad', 'tip', 'efor', 'ozen', 'kolay', 'zor', 'satir', 'hata', 'prim', 'neden'].map(c => `<th${['efor', 'zor', 'satir', 'hata', 'prim'].includes(c) ? ' class="say"' : ''}>${esc(T.sut[c])}</th>`).join('')}</tr></thead><tbody>
   ${r.S.K.map(k => `<tr><td>${esc(k.ad)}</td><td>${esc(L('tipAd.' + k.tip))}</td><td class="say">${esc(bicim(S.lang, k.x.e, 2))}<span class="efor" aria-hidden="true"><i class="${d(k.x.e)}"></i></span></td>
     <td>${esc(T.ozen[k.x.q])}</td><td>${esc(k.x.a >= 1 ? T.evet : k.x.a > 0 ? T.yari : T.hayir)}</td><td class="say">${esc(yz(k.f))}</td><td class="say">${esc(bicim(S.lang, Math.round(k.L)))}</td>
     <td class="say">${esc(bicim(S.lang, k.E, 0))}${k.gizli >= 0.5 ? ` (${esc(bicim(S.lang, k.gizli, 0))})` : ''}</td><td class="say">${esc(olcutDeger(S.lang, 'primKisi', k.prim))}</td>
@@ -318,7 +318,7 @@ $('tarifDosya').addEventListener('change', async e => {
 function denemeTablosu(d) {
   const ol = ['cikti', 'primKisi', 'birimMaliyet', 'hataGercek', 'zorYogunluk', 'yardim'], yon = { cikti: 1, primKisi: -1, birimMaliyet: -1, hataGercek: -1, zorYogunluk: -1, yardim: 1 };
   const say = r => `${r.bulgular.filter(b => b.onem === 'yuksek').length}/${r.bulgular.filter(b => b.onem === 'orta').length}`;
-  return `<div class="tablo"><table><thead><tr><th></th><th class="say">${esc(L('a.once'))}</th><th class="say">${esc(L('a.sonra'))}</th></tr></thead><tbody>
+  return `<div class="tablo" tabindex="0"><table><thead><tr><th></th><th class="say">${esc(L('a.once'))}</th><th class="say">${esc(L('a.sonra'))}</th></tr></thead><tbody>
     ${ol.map(k => { const a = d.once.S.M[k], b = d.sonra.S.M[k], fark = (b - a) * yon[k], s = Math.abs(b - a) < 1e-9 * Math.max(1, Math.abs(a)) ? '' : fark > 0 ? 'iyi' : 'kotu'; return `<tr><td>${esc(D().olcut[k])}</td><td class="say">${esc(olcutDeger(S.lang, k, a))}</td><td class="say ${s}">${esc(olcutDeger(S.lang, k, b))}</td></tr>`; }).join('')}
     <tr><td>${esc(L('a.acikSayisi'))}</td><td class="say">${say(d.once)}</td><td class="say">${say(d.sonra)}</td></tr></tbody></table></div>`;
 }
