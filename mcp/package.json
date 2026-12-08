@@ -1,6 +1,6 @@
 {
   "name": "tesvik-laboratuvari-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Teşvik Laboratuvarı MCP sunucusu: prim ve teşvik kurallarını simüle çalışanlarla (Nash dengesi) dener, açıklarını ve maliyetini gösterir (stdio, yerel)",

@@ -166,3 +166,7 @@ td.say, th.say { text-align: right; white-space: nowrap }
 .panel > * { min-width: 0 }
 #sonuc, #aciklar, #kars { display: grid; gap: 14px; min-width: 0 }
 #sonuc > *, #kars > * { min-width: 0 }
+
+/* Ortak arayüz: başlık bağlantıları telefonda rahat dokunulsun (ysfdurak.com docs/ORTAK_ARAYUZ.md; ajan telefon personası 32 px altını bulgu sayar) */
+.bar a, .bar button { display: inline-flex; align-items: center; min-height: 32px }
+@media (pointer: coarse) { .bar a, .bar button { min-height: 44px } }
