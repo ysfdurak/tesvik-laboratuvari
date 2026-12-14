@@ -5,8 +5,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { McpServer } from '@modelcontextprotocol/server';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { SURUM, BLOKLAR, BLOK_SIRA, TIPLER, TIP_SIRA, ORTAM, SINIR } from '../web/js/model.js';
@@ -99,7 +99,7 @@ const server = new McpServer({ name: 'tesvik-laboratuvari', version: SURUM }, {
 server.registerTool('sablonlari_listele', {
   title: 'Blokları, hazır kuralları ve çalışan tiplerini listele',
   description: 'Kural blokları ve parametreleri (aralık, varsayılan), hazır kurallar ve düz okunuşları, çalışan tipleri ve ortam varsayılanları.',
-  inputSchema: { dil: DIL },
+  inputSchema: z.object({ dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', T = METIN[dil], o = [];
@@ -119,7 +119,7 @@ server.registerTool('sablonlari_listele', {
 server.registerTool('kurali_dene', {
   title: 'Kuralı dene',
   description: 'Bir prim kuralını ekip üzerinde dener: tek cümlelik özet, ölçütler (primsizle karşılaştırmalı), açıklar, kişi kişi davranış ve denge doğrulaması.',
-  inputSchema: { kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), kisi_sayisi: z.number().int().min(0).max(SINIR.kisi).optional().describe('Kişi tablosunda gösterilecek satır (varsayılan 12)'), dil: DIL },
+  inputSchema: z.object({ kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), kisi_sayisi: z.number().int().min(0).max(SINIR.kisi).optional().describe('Kişi tablosunda gösterilecek satır (varsayılan 12)'), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
@@ -130,7 +130,7 @@ server.registerTool('kurali_dene', {
 server.registerTool('varsayim_duyarliligi', {
   title: 'Varsayım duyarlılığı',
   description: 'Kuralın sonucunun davranış varsayımlarına ne kadar bağlı olduğunu gösterir: teşvike duyarlılık ve dürüstlük ×0,5 / ×1,5 ve başka rastgele aylarla yeniden dener; çıktı, birim maliyet ve hata değişiminin aralığını ve sonucun yönünün sağlam olup olmadığını verir. Sonucu tek bir sayı gibi sunmadan önce çağır.',
-  inputSchema: { kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL },
+  inputSchema: z.object({ kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
@@ -149,7 +149,7 @@ server.registerTool('varsayim_duyarliligi', {
 server.registerTool('aciklari_bul', {
   title: 'Açıkları bul',
   description: 'Kuralın açıklarını önem sırasıyla verir. dene=true ise her düzeltme önerisi uygulanıp önce/sonra ölçütleri ve düzeltilmiş kural gösterilir.',
-  inputSchema: { kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dene: z.boolean().optional(), dil: DIL },
+  inputSchema: z.object({ kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dene: z.boolean().optional(), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil), T = METIN[dil];
@@ -173,7 +173,7 @@ server.registerTool('aciklari_bul', {
 server.registerTool('kurallari_karsilastir', {
   title: 'Kuralları karşılaştır',
   description: 'En çok dört kuralı aynı ekip üzerinde yan yana çalıştırır; ölçüt tablosu, en dengeli kural ve her kuralın açıkları.',
-  inputSchema: { kurallar: z.array(KURAL).min(2).max(SINIR.kural), ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL },
+  inputSchema: z.object({ kurallar: z.array(KURAL).min(2).max(SINIR.kural), ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
@@ -184,7 +184,7 @@ server.registerTool('kurallari_karsilastir', {
 server.registerTool('dokumden_kalibre_et', {
   title: 'Dökümden ekip çıkar',
   description: 'İzinli klasördeki CSV ya da .xlsx dökümden (kişi, satır, saat; isteğe bağlı dönem, hata, zor iş payı) kişi başına hız ve hata oranını çıkarır, modeli bugünkü kurala göre ayarlar. Diğer araçlarda aynı dökümü ekip.dokum ile ver.',
-  inputSchema: { dosya: z.string(), bugunku_kural: KURAL.optional(), takma_ad: z.boolean().optional(), dil: DIL },
+  inputSchema: z.object({ dosya: z.string(), bugunku_kural: KURAL.optional(), takma_ad: z.boolean().optional(), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf({ dokum: { dosya: a.dosya, bugunku_kural: a.bugunku_kural, takma_ad: a.takma_ad } }, dil), T = METIN[dil];
@@ -197,7 +197,7 @@ server.registerTool('dokumden_kalibre_et', {
 server.registerTool('rapor_kaydet', {
   title: 'Raporu kaydet',
   description: 'Bir kuralın (ya da kurallar verilirse karşılaştırmanın) Markdown raporunu izinli klasörde YENİ bir .md dosyasına yazar; var olan dosyanın üzerine yazmaz.',
-  inputSchema: { hedef: z.string().describe('Yeni .md dosyasının yolu'), kural: KURAL.optional(), kurallar: z.array(KURAL).min(2).max(SINIR.kural).optional(), ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL },
+  inputSchema: z.object({ hedef: z.string().describe('Yeni .md dosyasının yolu'), kural: KURAL.optional(), kurallar: z.array(KURAL).min(2).max(SINIR.kural).optional(), ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), dil: DIL }),
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr';
