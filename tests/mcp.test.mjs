@@ -26,7 +26,7 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     const l = await call('sablonlari_listele', {});
     assert.match(l.text, /\*\*adet\*\*: oran \(0\.3; 0–1000\)/); assert.match(l.text, /\*\*dengeli\*\* \(Dengeli kural\)/); assert.match(l.text, /\*\*bedavaci\*\* \(Bedavacı\)/);
     const d = await call('kurali_dene', { kural: 'adet', kisi_sayisi: 3 });
-    assert.match(d.text, /Bu kuralla çıktı %14(,\d)? artıyor/); assert.match(d.text, /Kolay işler kapılıyor/); assert.match(d.text, /Denge doğrulaması: geçti/);
+    assert.match(d.text, /Modele göre bu kuralla çıktı %14(,\d)? artıyor/); assert.match(d.text, /Kolay işler kapılıyor/); assert.match(d.text, /Denge doğrulaması: geçti/);
     const ozel = await call('kurali_dene', { kural: { ad: 'Bizim prim', taban: 32000, bloklar: [{ tur: 'esik', esik: 13500, tutar: 2500 }] }, ekip: { tipler: { ortalama: 10, yeni: 2 } }, ortam: { isSecimi: false }, dil: 'en' });
     assert.match(ozel.text, /## Bizim prim/); assert.match(ozel.text, /Base pay ₺32,000/);
     const a = await call('aciklari_bul', { kural: 'cezali', dene: true });
