@@ -110,8 +110,8 @@ export function ozetCumle(sonuc, dil = 'tr') {
     ? (tr ? `kişi başı prim ayda ${tl(dil, M.primKisi)}` : `the bonus is ${tl(dil, M.primKisi)} per person a month`)
     : (tr ? `kişi başı ayda ortalama ${tl(dil, -M.primKisi)} kesinti var` : `people lose ${tl(dil, -M.primKisi)} a month on average`);
   let s = tr
-    ? `Bu kuralla çıktı ${yz(dil, Math.abs(d.cikti))} ${yon(d.cikti, 'artıyor', 'azalıyor')}; ${prim}, iş birimi başına maliyet ${yz(dil, Math.abs(d.birimMaliyet))} ${yon(d.birimMaliyet, 'artıyor', 'düşüyor')}.`
-    : `With this rule output ${yon(d.cikti, 'rises', 'falls')} by ${yz(dil, Math.abs(d.cikti))}; ${prim} and cost per work unit ${yon(d.birimMaliyet, 'rises', 'falls')} by ${yz(dil, Math.abs(d.birimMaliyet))}.`;
+    ? `Modele göre bu kuralla çıktı ${yz(dil, Math.abs(d.cikti))} ${yon(d.cikti, 'artıyor', 'azalıyor')}; ${prim}, iş birimi başına maliyet ${yz(dil, Math.abs(d.birimMaliyet))} ${yon(d.birimMaliyet, 'artıyor', 'düşüyor')}.`
+    : `According to the model, with this rule output ${yon(d.cikti, 'rises', 'falls')} by ${yz(dil, Math.abs(d.cikti))}; ${prim} and cost per work unit ${yon(d.birimMaliyet, 'rises', 'falls')} by ${yz(dil, Math.abs(d.birimMaliyet))}.`;
   s = s.replace(/%0 (değişmiyor)/, '$1').replace(/ by 0% is unchanged/, ' is unchanged');
   if (ilk) s += (tr ? ' Dikkat: ' : ' Watch out: ') + bulguMetni(ilk, dil).baslik.toLocaleLowerCase(tr ? 'tr' : 'en') + '.';
   else s += tr ? ' Belirgin bir açık bulunmadı.' : ' No clear loophole found.';
