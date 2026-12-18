@@ -45,7 +45,7 @@ a { color: var(--accent) }
 .okunus { position: sticky; top: 12px }
 .okunus ul { margin: 0; padding-left: 18px; display: grid; gap: 6px }
 .etiket { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted) }
-.kurallar { display: grid; gap: 6px }
+.kurallar { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0 }   /* uzun kural adı (60 harf) çipi ve kutuyu taşırıyordu, hoyrat testi 18 Aralık 2026 */
 .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 12px; font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600 }
@@ -87,6 +87,7 @@ input[type=number], input[type=text], input:not([type]), select { border: 1px so
 .ortam { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: start }
 .ortam small { font-size: 12px; color: var(--muted) }
 .ortam .cbx { grid-column: 1 / -1 }
+.param { min-width: 0 }   /* ızgara öğesi: geniş parametre tablosu kutuyu 1.100 px'e açıyordu (telefonda taşma, 18 Aralık 2026) */
 .param summary { cursor: pointer; font-weight: 600; font-size: 14px }
 .dosya input { font-size: 14px }
 .eylem { display: flex; gap: 12px 16px; flex-wrap: wrap; align-items: center }

@@ -12,6 +12,7 @@ const D = {
     'k.kurallar': 'Kurallar', 'k.ekle': '+ Kural', 'k.sil': 'Bu kuralı sil', 'k.ad': 'Kural adı', 'k.sablon': 'Şablondan başla', 'k.sablonSec': 'Şablon seç…', 'k.taban': 'Taban ücret (₺/ay)',
     'k.bloklar': 'Kural blokları', 'k.blokEkle': 'Blok ekle', 'k.blokSec': 'Blok türü…', 'k.blokSil': 'Kaldır', 'k.bos': 'Henüz blok yok: herkes taban ücret alır. Aşağıdan blok ekle.',
     'k.okunus': 'Kural ne diyor?', 'k.dene': 'Kuralı dene', 'k.calisiyor': 'Hesaplanıyor…', 'k.hizli': 'Son deneme', 'k.basamak': 'Basamak', 'k.basamakEkle': '+ Basamak', 'k.basamakSil': 'Basamağı sil',
+    'k.duzeltildi': 'Geçersiz değer: hesapta {v} kullanılıyor (izin verilen aralığın sınırı).',
     'k.sinir': 'En çok {n} kural.', 'k.tek': '(kuralda bir tane olur)',
     blok: {
       adet: ['Adet primi', 'Eşiği aşan her satıra para.'], esik: ['Eşik primi', 'Eşiğe ulaşana sabit prim.'], kademe: ['Kademeli prim', 'Her basamakta biraz daha.'],
@@ -63,6 +64,7 @@ const D = {
     'k.kurallar': 'Rules', 'k.ekle': '+ Rule', 'k.sil': 'Delete this rule', 'k.ad': 'Rule name', 'k.sablon': 'Start from a template', 'k.sablonSec': 'Pick a template…', 'k.taban': 'Base pay (₺/month)',
     'k.bloklar': 'Rule blocks', 'k.blokEkle': 'Add block', 'k.blokSec': 'Block type…', 'k.blokSil': 'Remove', 'k.bos': 'No blocks yet: everyone gets base pay. Add a block below.',
     'k.okunus': 'What does the rule say?', 'k.dene': 'Test the rule', 'k.calisiyor': 'Calculating…', 'k.hizli': 'Last run', 'k.basamak': 'Step', 'k.basamakEkle': '+ Step', 'k.basamakSil': 'Delete step',
+    'k.duzeltildi': 'Invalid value: the calculation uses {v} (limit of the allowed range).',
     'k.sinir': 'At most {n} rules.', 'k.tek': '(one per rule)',
     blok: {
       adet: ['Piece rate', 'Money for every line above a threshold.'], esik: ['Threshold bonus', 'Fixed bonus for reaching it.'], kademe: ['Tiered bonus', 'A bit more at each step.'],

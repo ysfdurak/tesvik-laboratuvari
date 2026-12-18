@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## Yayınlanmamış · 18 Aralık 2026 (gece ön testi)
+
+- **Tekerlek.** Sayı alanı seçiliyken sayfa kaydırılınca taban ücret, prim ve kişi sayısı artık değişmiyor (önce 30.000 → 29.500 ₺ oluyor, sonuç sessizce değişiyordu).
+- **Geçersiz değer.** Sınır dışı ya da boş sayı (taban −1, tutar 1e308, 5 saat) alanı bırakınca hesapta kullanılan değere döner ve durum satırı "Geçersiz değer: hesapta … kullanılıyor" der; önce alan yazılanı gösterirken hesap başka değerle yapılıyordu.
+- **CSV.** Eksi ve rakamla başlayan formül (`-2+3+cmd|…`) de kesme işareti alır; gerçek sayılar aynen kalır.
+- **Telefon.** Ekip sekmesi (parametre tablosu açıkken) ve uzun kural adı 360 px'te yana taşmıyor.
+- **Ekran testleri.** `tests/ekran` eklendi, CI'da koşuyor.
+
 ## 0.1.1 · 8 Aralık 2026 (ortak arayüz)
 
 - **Klavye.** Yana kayan ekip ve parametre tabloları klavyeyle odaklanıp kaydırılabiliyor (axe: scrollable-region-focusable).

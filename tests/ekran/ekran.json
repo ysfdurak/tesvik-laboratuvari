@@ -1,0 +1,301 @@
+{
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "dil_dugmesi": "#langSwitch",
+ "gorunum": [
+  1280,
+  900
+ ],
+ "bekle_ms": 1200,
+ "sure_asimi_ms": 20000,
+ "esit": [
+  {
+   "ad": "Kişi başı prim: Sonuç = Karşılaştır (A kuralı)",
+   "kaynaklar": [
+    {
+     "ad": "Sonuç",
+     "adimlar": [
+      {
+       "tikla": "#t-sonuc"
+      },
+      {
+       "bekle": 2500
+      }
+     ],
+     "desen": "Kişi başı prim\\s+([\\d.]+) ₺"
+    },
+    {
+     "ad": "Karşılaştır",
+     "adimlar": [
+      {
+       "tikla": "#t-kars"
+      },
+      {
+       "bekle": 3500
+      }
+     ],
+     "desen": "Kişi başı prim \\(ay\\)\\s+0 ₺\\s+([\\d.]+) ₺"
+    }
+   ]
+  }
+ ],
+ "dil": [
+  {
+   "ad": "Sonuç",
+   "adimlar": [
+    {
+     "tikla": "#t-sonuc"
+    },
+    {
+     "bekle": 2500
+    }
+   ],
+   "yoksay": [
+    "\\d+ ms"
+   ]
+  },
+  {
+   "ad": "Karşılaştır",
+   "adimlar": [
+    {
+     "tikla": "#t-kars"
+    },
+    {
+     "bekle": 3500
+    }
+   ],
+   "yoksay": []
+  }
+ ],
+ "gecersiz": [
+  {
+   "ad": "Taban ücret",
+   "adimlar": [
+    {
+     "tikla": "#t-kural"
+    }
+   ],
+   "alan": "#taban",
+   "degerler": [
+    "-1",
+    "1e308",
+    ""
+   ]
+  },
+  {
+   "ad": "Blok tutarı",
+   "adimlar": [
+    {
+     "tikla": "#t-kural"
+    }
+   ],
+   "alan": "#bloklar input[type=number]",
+   "degerler": [
+    "-50",
+    "1e308"
+   ]
+  },
+  {
+   "ad": "Çalışma saati",
+   "adimlar": [
+    {
+     "tikla": "#t-ekip"
+    }
+   ],
+   "alan": "[data-ortam=saat]",
+   "degerler": [
+    "5",
+    "-1"
+   ]
+  },
+  {
+   "ad": "Tip sayısı",
+   "adimlar": [
+    {
+     "tikla": "#t-ekip"
+    }
+   ],
+   "alan": "[data-tip=hizli]",
+   "degerler": [
+    "9999",
+    "-3"
+   ]
+  }
+ ],
+ "taslak": [
+  {
+   "ad": "Kural adı (dil değişimi)",
+   "adimlar": [
+    {
+     "tikla": "#t-kural"
+    },
+    {
+     "yaz": [
+      "#kAd",
+      ""
+     ]
+    }
+   ],
+   "alan": "#kAd",
+   "deger": "Taslak kural",
+   "olaylar": [
+    "dil"
+   ],
+   "geri_don": [
+    {
+     "tikla": "#t-kural"
+    }
+   ]
+  }
+ ],
+ "rastgele": [
+  {
+   "ad": "Kural kur ve dene",
+   "adet": 25,
+   "eylemler": [
+    {
+     "ad": "blok ekle",
+     "agirlik": 3,
+     "js": "async () => { document.querySelector('#t-kural').click(); const s = document.querySelector('#blokTur'); const o = [...s.options].filter(x => x.value && !x.disabled); if (!o.length) return 'yok'; s.value = o[window.__r(o.length)].value; document.querySelector('#blokEkle').click(); return s.value; }"
+    },
+    {
+     "ad": "blok kaldır",
+     "agirlik": 1,
+     "js": "async () => { const b = [...document.querySelectorAll('[data-bloksil]')]; if (!b.length) return 'yok'; b[window.__r(b.length)].click(); }"
+    },
+    {
+     "ad": "sayı yaz",
+     "agirlik": 3,
+     "js": "async () => { document.querySelector('#t-kural').click(); const a = [...document.querySelectorAll('#p-kural input[type=number]')]; if (!a.length) return 'yok'; const e = a[window.__r(a.length)], v = ['-5', '0', '1e308', '12000', '0.5', ''][window.__r(6)]; e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); return v; }"
+    },
+    {
+     "ad": "dene",
+     "agirlik": 2,
+     "js": "async () => { document.querySelector('#t-kural').click(); document.querySelector('#dene').click(); await new Promise(r => setTimeout(r, 1500)); }"
+    },
+    {
+     "ad": "kural ekle",
+     "agirlik": 1,
+     "js": "async () => { document.querySelector('#t-kural').click(); const b = document.querySelector('#kuralEkle'); if (b) b.click(); }"
+    }
+   ],
+   "kurallar": [
+    {
+     "ad": "ekranda NaN / undefined / Infinity yok",
+     "js": "async () => { const t = document.body.innerText; const m = t.match(/\\bNaN\\b|undefined|Infinity|null ₺/); return !m || m[0]; }"
+    },
+    {
+     "ad": "kural okunuşu boş değil",
+     "js": "async () => document.querySelectorAll('#okunus li').length > 0 || 'okunuş boş'"
+    }
+   ]
+  }
+ ],
+ "duzen": [
+  {
+   "ad": "Kural",
+   "adimlar": [
+    {
+     "tikla": "#t-kural"
+    }
+   ]
+  },
+  {
+   "ad": "Ekip",
+   "adimlar": [
+    {
+     "tikla": "#t-ekip"
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Ekip (döküm)",
+   "adimlar": [
+    {
+     "tikla": "#t-ekip"
+    },
+    {
+     "tikla": "[data-mod=dokum]"
+    }
+   ]
+  },
+  {
+   "ad": "Sonuç",
+   "adimlar": [
+    {
+     "tikla": "#t-sonuc"
+    },
+    {
+     "bekle": 2500
+    }
+   ]
+  },
+  {
+   "ad": "Açıklar",
+   "adimlar": [
+    {
+     "tikla": "#t-acik"
+    },
+    {
+     "bekle": 2500
+    }
+   ]
+  },
+  {
+   "ad": "Karşılaştır",
+   "adimlar": [
+    {
+     "tikla": "#t-kars"
+    },
+    {
+     "bekle": 3500
+    }
+   ]
+  }
+ ],
+ "dosya": [
+  {
+   "ad": "Kişi tablosu (CSV)",
+   "adimlar": [
+    {
+     "tikla": "#t-sonuc"
+    },
+    {
+     "bekle": 2500
+    }
+   ],
+   "indir": "[data-indir=csv]"
+  }
+ ],
+ "yok": {
+  "bos": "Kayıt formu yok: 'Kuralı dene' örnek kural ve örnek ekiple bilerek sonuç üretir (giriş metni bunu söyler); hiçbir şey kaydedilmez.",
+  "taslak_yenile": "Kural ve ekip tarayıcıda saklanmıyor (tarif dosyasıyla saklanır); yenilemede kaybolması kullanıcıya soru olarak soruldu (on-test, 18 Aralık 2026)."
+ },
+ "hoyrat": {
+  "dosya": [
+   {
+    "ad": "Döküm yükleme",
+    "adimlar": [
+     {
+      "tikla": "#t-ekip"
+     },
+     {
+      "tikla": "[data-mod=dokum]"
+     }
+    ],
+    "sec": "#dosya",
+    "kabul": ".csv,.txt,.xlsx,text/csv"
+   }
+  ]
+ },
+ "dil_yoksay": [
+  "Shield 1\\.0\\.0",
+  "\\(per 1,000\\)",
+  "\\d+ ms\\b"
+ ]
+}
