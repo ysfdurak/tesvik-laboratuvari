@@ -176,3 +176,5 @@ td.say, th.say { text-align: right; white-space: nowrap }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* Uzun, boşluksuz kural adı (ör. 600 harf) satıra sarılır; tur 2 maymun bulgusu (tohum 20261219), 19 Aralık 2026 */
+p.muted, .ozet, th small { overflow-wrap: anywhere }
