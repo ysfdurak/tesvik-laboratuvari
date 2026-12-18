@@ -146,6 +146,13 @@ test('rapor ve CSV: adlar kaçışlanır, formül hücresi çalışmaz', () => {
   assert.match(csv, /\n"'=HYPERLINK\(""http:\/\/x""\)";/);
 });
 
+test('CSV: eksi ve rakamla başlayan formül de çalışmaz (DDE: -2+3+cmd|...), gerçek sayı aynen kalır', () => {
+  const r = calistir({ kural: ADET, ekip: { kisiler: [{ ad: "-2+3+cmd|' /C calc'!A0", tip: 'hizli' }, { ad: '-5', tip: 'titiz' }, { ad: '+1+1', tip: 'ortalama' }] } });
+  const satirlar = kisiCsv(r, 'tr').split('\r\n').slice(1).map(l => l.split(';')[0]);
+  assert.ok(satirlar.includes("'-2+3+cmd|' /C calc'!A0"), satirlar.join(' | '));
+  assert.ok(satirlar.includes("'+1+1") && satirlar.includes('-5'), satirlar.join(' | '));
+});
+
 test('hız: 60 kişi, 4 kural, 20 rastgele ay 3 saniyenin altında', () => {
   const t0 = performance.now();
   const k = karsilastir({ kurallar: ['adet', 'esik', 'ekip', 'dengeli'].map(s => sablon(s)), ekip: { tipler: { hizli: 12, titiz: 9, ortalama: 24, bedavaci: 9, yeni: 6 } }, gerceklesme: 20 });

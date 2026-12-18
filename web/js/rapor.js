@@ -90,7 +90,8 @@ export function karsilastirmaRaporu(K, dil = 'tr', tarih = '') {
 // CSV (Türkçe Excel için ; ve BOM); = + - @ ile başlayan metin hücreleri formül olarak çalışmasın diye ' ile başlar.
 const hucre = (v, ayrac) => {
   let s = v == null ? '' : String(v);
-  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = "'" + s;
+  // Yalnız hücrenin tamamı sayıysa (-5, 1.250,75) dokunulmaz: "-2+3+cmd|..." eksi ve rakamla başlasa da formüldür.
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[-+]?\d[\d.,]*%?$/.test(s)) s = "'" + s;
   return /["\r\n]/.test(s) || s.includes(ayrac) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 export function kisiCsv(r, dil = 'tr') {

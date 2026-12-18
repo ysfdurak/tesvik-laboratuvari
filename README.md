@@ -43,8 +43,15 @@ docs/                MCP kurulumu, proje rehberi
 
 ```bash
 cd mcp && npm install
-npm test             # 15 test: kuramın bilinen sonuçları, Nash doğrulaması, kalibrasyon, MCP
+npm test             # 18 test: kuramın bilinen sonuçları, Nash doğrulaması, kalibrasyon, CSV, MCP
 npm run web          # http://localhost:8080
+```
+
+Ekran testleri (16 denetim: aynı sayı, dil, geçersiz değer, taslak, rastgele işler, telefon düzeni, CSV; Playwright ister):
+
+```bash
+node tools/serve.mjs 8097 &
+python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json
 ```
 
 Claude ile kullanım için: [docs/MCP.md](docs/MCP.md).

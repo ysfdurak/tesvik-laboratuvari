@@ -6,8 +6,8 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | 0.1.1 |
-| **Son doğrulama** | 2026-12-08 · kaydırılan tablolar klavyeyle odaklanabiliyor, başlık bağlantıları telefonda 44 px; ortak ajan (gezgin, telefon, erişilebilirlik) 0 bulgu; 16 test · önceki: 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
-| **Test** | `npm test` (duyarlılık analizi dahil) |
+| **Son doğrulama** | 2026-12-18 · gece ön testi: tekerlek, geçersiz değer, CSV formül koruması, telefonda taşma düzeltildi; ekran testleri eklendi (16 denetim), 18 test, hoyrat dosya/yazı/maymun (tohum 18) · önceki: 2026-12-08 · kaydırılan tablolar klavyeyle odaklanabiliyor, başlık bağlantıları telefonda 44 px; ortak ajan (gezgin, telefon, erişilebilirlik) 0 bulgu; 16 test · önceki: 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
+| **Test** | `npm test` (duyarlılık analizi dahil) · `python3 tests/ekran/ekran_testleri.py --adres … --ayar tests/ekran/ekran.json` (CI'da) |
 | **Demo** | https://tesvik.ysfdurak.com/ |
 | **Yayın** | Cloudflare Workers (statik varlık, `cf-derleme.yml`) |
 | **Bilinen sınır** | Varsayımlar örnek; mevzuat değişikliklerini kendiliğinden izlemez. |

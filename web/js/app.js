@@ -143,6 +143,32 @@ $('p-kural').addEventListener('input', e => {
     S.kurallar[S.aktif] = kuralDuzelt(k); cizOkunus();
   }
 });
+// Sayı alanı seçiliyken sayfa tekerlekle kaydırılınca tarayıcı değeri değiştirir (taban 30000 → 29500, prim sonucu sessizce
+// değişir; hata defteri 439). Alan bırakılır, sayfa kayar, değer kalır.
+document.addEventListener('wheel', e => { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { passive: true });
+
+// Sınır dışı, boş ya da okunamayan sayı sessizce başka bir değerle hesaplanmasın (hata defteri 56): alan bıraktığında
+// hesapta kullanılan değeri gösterir, durum satırı da söyler. Ör. taban −1 yazılınca 0 ₺ ile hesaplanıyor, alanda −1 kalıyordu.
+function sinirGoster(el, kullanilan) {
+  if (kullanilan === undefined || kullanilan === null) return;
+  if (String(kullanilan) === el.value) { if (S.duzeltmeNotu && $('durum').textContent === S.duzeltmeNotu) $('durum').textContent = ''; return; }
+  el.value = kullanilan; $('durum').textContent = S.duzeltmeNotu = L('k.duzeltildi', { v: kullanilan });
+}
+$('p-kural').addEventListener('change', e => {
+  const el = e.target, k = aktifKural(); if (el.type !== 'number') return;
+  if (el.id === 'taban') { k.taban = kuralDuzelt(k).taban; sinirGoster(el, k.taban); return; }
+  if (el.dataset.alan != null && el.dataset.blok != null) {
+    const b = k.bloklar[+el.dataset.blok]; if (!b) return;
+    const v = el.dataset.basamak != null ? (b.basamaklar[+el.dataset.basamak] || {})[el.dataset.alan] : b[el.dataset.alan];
+    sinirGoster(el, v == null ? v : PCT[b.tur + '.' + el.dataset.alan] && el.dataset.basamak == null ? Math.round(v * 1000) / 10 : v);
+  }
+});
+$('p-ekip').addEventListener('change', e => {
+  const el = e.target; if (el.type !== 'number') return;
+  if (el.dataset.tip) sinirGoster(el, S.ekip.tipler[el.dataset.tip] || 0);
+  else if (el.dataset.ortam === 'tohum') sinirGoster(el, S.tohum);
+  else if (el.dataset.ortam) { const v = S.ortam[el.dataset.ortam]; sinirGoster(el, el.dataset.oran ? Math.round(v * 1000) / 10 : v); }
+});
 $('p-kural').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.basamak != null) cizBloklar(); });
 
 /* ---------------------------------------------------------------- ekip */
