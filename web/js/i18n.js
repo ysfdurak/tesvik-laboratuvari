@@ -5,7 +5,7 @@ const D = {
   tr: {
     lang: 'English', brand: 'Teşvik Laboratuvarı', title: 'Teşvik Laboratuvarı · Prim kuralını uygulamadan önce dene',
     lead: 'Prim ya da teşvik kuralını kur, ekibini tanımla ya da haftalık dökümünü yükle. Simülasyondaki çalışanlar kurala kendi çıkarlarına göre tepki verir: kolay işi kapar, eşikte durur, ekip priminde geri durur, hatayı gizler. Kuralın nerede delindiğini, kime yük bindiğini ve neye mal olduğunu uygulamadan önce görürsün.',
-    giris: 'Örnek: Yıldız Ev & Yaşam toplama ekibi ({n} kişi), kural "{kural}". Kendi kuralını Kural sekmesinden, ekibini Ekip sekmesinden kur.',
+    giris: 'Örnek: Yıldız Ev & Yaşam, Gebze Ana Dağıtım Merkezi toplama ekibi ({n} kişi), kural "{kural}". Kendi kuralını Kural sekmesinden, ekibini Ekip sekmesinden kur.',
     'foot.mcp': 'Claude ile kullan (MCP)', 'foot.kaynak': 'Kaynak kod', 'foot.gizlilik': 'Hesap tarayıcında yapılır; yüklediğin döküm cihazından çıkmaz. Ölçüm ve çerez yok.', 'foot.lisans': 'PolyForm Shield 1.0.0 · Kişisel, okul ve şirket içi kullanım ücretsiz.',
     tab: { kural: 'Kural', ekip: 'Ekip', sonuc: 'Sonuç', acik: 'Açıklar', kars: 'Karşılaştır' },
     // kural
@@ -57,7 +57,7 @@ const D = {
   en: {
     lang: 'Türkçe', brand: 'Incentive Lab', title: 'Incentive Lab · Test a bonus rule before you roll it out',
     lead: 'Build a bonus or incentive rule, describe your team or upload a weekly report. Simulated workers respond to the rule in their own interest: they grab easy work, stop at thresholds, hold back in team bonuses, hide errors. See where the rule leaks, who carries the load and what it costs before you roll it out.',
-    giris: 'Example: the Yıldız Ev & Yaşam picking team ({n} people), rule "{kural}". Build your own rule on the Rule tab and your team on the Team tab.',
+    giris: 'Example: the Yildiz Home & Living picking team at Gebze Main Distribution Centre ({n} people), rule "{kural}". Build your own rule on the Rule tab and your team on the Team tab.',
     'foot.mcp': 'Use with Claude (MCP)', 'foot.kaynak': 'Source code', 'foot.gizlilik': 'Everything runs in your browser; uploaded data never leaves your device. No analytics, no cookies.', 'foot.lisans': 'PolyForm Shield 1.0.0 · Free for personal, school and in-house company use.',
     tab: { kural: 'Rule', ekip: 'Team', sonuc: 'Result', acik: 'Loopholes', kars: 'Compare' },
     'k.kurallar': 'Rules', 'k.ekle': '+ Rule', 'k.sil': 'Delete this rule', 'k.ad': 'Rule name', 'k.sablon': 'Start from a template', 'k.sablonSec': 'Pick a template…', 'k.taban': 'Base pay (₺/month)',
