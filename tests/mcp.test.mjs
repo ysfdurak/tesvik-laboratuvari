@@ -38,6 +38,8 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     await writeFile(path.join(dir, 'dokum.csv'), csv);
     const c = await call('dokumden_kalibre_et', { dosya: path.join(dir, 'dokum.csv') });
     assert.match(c.text, /Dökümden ekip: 4 kişi, 16 kayıt \(haftalık\)/); assert.match(c.text, /\| Kişi 01 \|/);
+    // MCP turu 4c: gözlenen hız/hata ayrı sütunda (Ali: 12.100 satır / 180 saat = 67,2; 40 hata = binde 3,31); model k gözlenen sanılmasın
+    assert.match(c.text, /\| Kişi 01 \| [^|]+ \| 67\.2 \| 3\.31 \| [\d.]+ \| [\d.]+ \|/); assert.match(c.text, /Gözlenen satır\/saat/);
     const cd = await call('kurali_dene', { kural: 'adet', ekip: { dokum: { dosya: path.join(dir, 'dokum.csv') } } });
     assert.match(cd.text, /Dökümden ekip: 4 kişi/);
     // web ile aynı rapor

@@ -63,10 +63,15 @@ async function ekipOf(e, dil) {
       let okunan = null, eksik = [];
       for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw new Error(`Dökümde gerekli sütunlar bulunamadı / required columns not found: ${eksik.join(', ') || 'kisi, satir, saat'}`);
-      dokumOnbellek.set(anahtar, kalibreEt(okunan, { kural: bugun, takmaAd: e.dokum.takma_ad !== false, dil }));
+      // Gözlenen kişi değerleri (MCP turu 4c): kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın.
+      // Sıra kalibreEt ile aynı: süzülen kayıtlarda kişinin ilk göründüğü sıra.
+      const gr = new Map();
+      for (const k of okunan.kayitlar) if (k.satir >= 0 && k.saat > 0) { const g = gr.get(k.kisi) || { S: 0, H: 0, E: 0, hata: false }; g.S += k.satir; g.H += k.saat; if (Number.isFinite(k.hata)) { g.E += k.hata; g.hata = true; } gr.set(k.kisi, g); }
+      const gozlenen = [...gr.values()].map(g => ({ hiz: g.S / g.H, hata: g.hata && g.S > 0 ? g.E / g.S * 1000 : null }));
+      dokumOnbellek.set(anahtar, { ...kalibreEt(okunan, { kural: bugun, takmaAd: e.dokum.takma_ad !== false, dil }), gozlenen });
     }
     const c = dokumOnbellek.get(anahtar);
-    return { ekip: { kisiler: c.kisiler }, ortam: c.ortam, kalibre: c.rapor };
+    return { ekip: { kisiler: c.kisiler }, ortam: c.ortam, kalibre: c.rapor, gozlenen: c.gozlenen };
   }
   return { ekip: e.tipler ? { tipler: e.tipler } : {} };
 }
@@ -190,7 +195,12 @@ server.registerTool('dokumden_kalibre_et', {
   const dil = a.dil || 'tr', e = await ekipOf({ dokum: { dosya: a.dosya, bugunku_kural: a.bugunku_kural, takma_ad: a.takma_ad } }, dil), T = METIN[dil];
   const k = e.kalibre, o = [kalibreMetni(k, dil).trim(), '', `${dil === 'en' ? 'Types' : 'Tipler'}: ${Object.entries(k.tipler).map(([t, n]) => `${T.tip[t]} ${n}`).join(', ')}`];
   if (k.uyari.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${k.uyari.map(u => u.kod + (u.n ? ' ' + u.n : '')).join(', ')}`);
-  o.push('', `| ${dil === 'en' ? 'Person' : 'Kişi'} | ${dil === 'en' ? 'Type' : 'Tip'} | v | k |`, '|---|---|---:|---:|', ...e.ekip.kisiler.map(p => `| ${p.ad} | ${T.tip[p.tip]} | ${p.v.toFixed(1)} | ${p.k.toFixed(2)} |`));
+  const G = e.gozlenen || [], g1 = (x, d) => x == null || !Number.isFinite(x) ? '—' : x.toFixed(d);
+  o.push('', dil === 'en'
+    ? 'Observed = from the report (lines per hour, errors per 1,000 lines). Model v/k = fitted type parameters (easy lines per hour at normal effort, errors per 1,000 at normal care); a careful person has a higher k than observed because they work with more care. To say who is fast or makes errors, use the observed columns.'
+    : 'Gözlenen = dökümden (saatte satır, binde hata). Model v/k = ayarlanan tip parametresi (normal eforda saatte kolay satır, normal özende binde hata); titiz kişinin k\'si gözlenenden yüksektir çünkü daha özenli çalışır. Kim hızlı, kimin hatası yüksek sorusunda gözlenen sütunları kullan.');
+  o.push('', dil === 'en' ? '| Person | Type | Observed lines/h | Observed errors ‰ | Model v | Model k |' : '| Kişi | Tip | Gözlenen satır/saat | Gözlenen hata ‰ | Model v | Model k |', '|---|---|---:|---:|---:|---:|',
+    ...e.ekip.kisiler.map((p, i) => `| ${p.ad} | ${T.tip[p.tip]} | ${g1(G[i]?.hiz, 1)} | ${g1(G[i]?.hata, 2)} | ${p.v.toFixed(1)} | ${p.k.toFixed(2)} |`));
   return text(o.join('\n'));
 });
 
