@@ -148,6 +148,30 @@
      "tikla": "#t-kural"
     }
    ]
+  },
+  {
+   "ad": "Kural adı (yenileme, karar 19 Aralık 2026)",
+   "adimlar": [
+    {
+     "tikla": "#t-kural"
+    },
+    {
+     "yaz": [
+      "#kAd",
+      ""
+     ]
+    }
+   ],
+   "alan": "#kAd",
+   "deger": "Taslak kural",
+   "olaylar": [
+    "yenile"
+   ],
+   "geri_don": [
+    {
+     "tikla": "#t-kural"
+    }
+   ]
   }
  ],
  "rastgele": [

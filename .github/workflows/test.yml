@@ -33,3 +33,4 @@ jobs:
           trap 'kill $sunucu' EXIT
           sleep 1
           python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json
+          python3 tests/kalicilik_test.py --adres http://127.0.0.1:8097/

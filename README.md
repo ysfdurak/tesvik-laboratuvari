@@ -17,7 +17,7 @@ Kimin için: prim sistemi tasarlayan ya da değiştirmek isteyen operasyon müd�
 - **Açıklar:** kolay iş kapma, eşikte durma, eşikten vazgeçme, bedavacılık, hedef yükselmesin diye yavaşlama, hata gizleme, özensizlik, yardımın azalması, tavan duvarı, sıralama priminin yan etkileri, tempo tavanı (İSG), maliyet verimsizliği ve İş Kanunu md. 38 uyarısı. Her biri için "Öneriyi dene": düzeltme uygulanır, önce/sonra karşılaştırılır.
 - **Karşılaştır:** en çok dört kural aynı ekip üzerinde yan yana; en dengeli kural ve gerekçesi.
 - **Dışa aktarım:** Markdown rapor, kişi tablosu (CSV, Türkçe Excel biçimi), tarif dosyası (JSON; kurallar, ekip, ortam).
-- **Gizlilik:** hesap tarayıcıda yapılır; yüklenen döküm cihazdan çıkmaz; ölçüm ve çerez yok. Döküm yüklenirken adlar varsayılan olarak takma adla (Kişi 01, 02…) değiştirilir.
+- **Gizlilik:** hesap tarayıcıda yapılır; yüklenen döküm cihazdan çıkmaz ve saklanmaz; kurulan kurallar ve tip sayıları yenilemede kaybolmasın diye bu tarayıcıda (localStorage) saklanır; ölçüm ve çerez yok. Döküm yüklenirken adlar varsayılan olarak takma adla (Kişi 01, 02…) değiştirilir.
 
 Bu sade bir modeldir: insanlar her zaman en iyi tepkiyi vermez (bunun için bir "akılcılık" ayarı var), davranış eğilimleri veriden değil tip varsayılanlarından gelir. Hukuk notları bilgi amaçlıdır, hukuki görüş değildir.
 
@@ -86,7 +86,7 @@ Incentive Lab lets you test a bonus or incentive rule **before you roll it out**
 - **Equilibrium:** everyone picks their best response (effort, care, picking easy work, helping, hiding errors, shifting work) until nobody wants to change alone (Nash equilibrium), verified on every run.
 - **Loopholes:** cherry-picking, stopping at thresholds, giving up, free riding, ratchet effect, error hiding, carelessness, less helping, cap wall, ranking side effects, pace ceiling (safety), cost inefficiency and a Turkish Labour Law art. 38 note; each with a fix you can try.
 - **Compare:** up to four rules on the same team; the most balanced one and why.
-- **Privacy:** everything runs in your browser; uploaded data never leaves your device; no analytics, no cookies.
+- **Privacy:** everything runs in your browser; uploaded data never leaves your device and is not stored; your rules and type counts are kept in this browser (localStorage) so a refresh does not lose them; no analytics, no cookies.
 - The same core runs as a local MCP server for Claude: [docs/MCP.md](docs/MCP.md).
 
 ### Licence
