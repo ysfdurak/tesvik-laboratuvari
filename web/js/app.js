@@ -404,6 +404,30 @@ function metinler() {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = L(el.dataset.i18n);
   $('giris').textContent = L('giris', { n: TIP_SIRA.reduce((s, x) => s + (+S.ekip.tipler[x] || 0), 0), kural: S.kurallar[0].ad });
 }
+/* ---------------------------------------------------------------- taslağı saklama */
+// Kullanıcı kararı (19 Aralık 2026): kurulan kurallar ve tip sayıları tarayıcıda saklanır, yenileyince geri gelir.
+// Döküm (kişi adları, kişisel veri) saklanmaz: yenileyince ekip tip sayılarına döner. Okunan veri tarif dosyası gibi
+// kuralDuzelt ile sınırlandırılır; bozuksa yok sayılır.
+const TASLAK = 'tesvik-taslak';
+function taslakKaydet() {
+  try { localStorage.setItem(TASLAK, JSON.stringify({ surum: SURUM, kurallar: S.kurallar, aktif: S.aktif, tipler: S.ekip.tipler })); } catch { /* depolama kapalı ya da dolu */ }
+}
+function taslakOku() {
+  try {
+    const j = JSON.parse(localStorage.getItem(TASLAK) || 'null'); if (!j || typeof j !== 'object') return;
+    const kurallar = (Array.isArray(j.kurallar) ? j.kurallar : []).slice(0, SINIR.kural).map(kuralDuzelt);
+    if (kurallar.length) {
+      // şablon adı başka dilde saklandıysa bu dile çevrilir (dil düğmesindeki kural)
+      for (const k of kurallar) for (const sb of Object.values(SABLONLAR)) for (const d of Object.keys(sb.ad)) if (d !== S.lang && k.ad === sb.ad[d]) k.ad = sb.ad[S.lang];
+      S.kurallar = kurallar; S.aktif = Math.max(0, Math.min(kurallar.length - 1, Math.floor(+j.aktif || 0)));
+    }
+    if (j.tipler && typeof j.tipler === 'object') for (const x of TIP_SIRA) S.ekip.tipler[x] = Math.max(0, Math.min(SINIR.kisi, Math.round(+j.tipler[x] || 0)));
+  } catch { /* bozuk saklı veri: varsayılanla açılır */ }
+}
+let taslakZaman = 0;
+for (const olay of ['input', 'change', 'click']) document.addEventListener(olay, () => { clearTimeout(taslakZaman); taslakZaman = setTimeout(taslakKaydet, 150); });
+taslakOku();
+
 function hepsiniCiz() { metinler(); cizSekmeler(); cizKural(); cizEkip(); cizSonuc(); cizAciklar(); cizKars(); mesgulCiz(); }
 $('langSwitch').addEventListener('click', () => {
   const eski = S.lang; S.lang = eski === 'tr' ? 'en' : 'tr';

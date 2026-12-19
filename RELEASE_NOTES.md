@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış · 19 Aralık 2026 (kullanıcı kararları)
+
+- **Taslak kalıcı.** Kurduğun kurallar ve ekip tip sayıları bu tarayıcıda saklanır; sayfayı yenileyince kaybolmaz. Döküm (kişi adları) saklanmaz: yenileyince ekip tip sayılarına döner. Alt bilgideki gizlilik notu bunu söylüyor.
+- **Test.** `tests/kalicilik_test.py` (yenileme, dökümün saklanmaması, bozuk saklı veri) ve ekran testinde yenileme taslağı CI'da koşuyor.
+
 ## Yayınlanmamış · 18 Aralık 2026 (gece ön testi)
 
 - **Tekerlek.** Sayı alanı seçiliyken sayfa kaydırılınca taban ücret, prim ve kişi sayısı artık değişmiyor (önce 30.000 → 29.500 ₺ oluyor, sonuç sessizce değişiyordu).
