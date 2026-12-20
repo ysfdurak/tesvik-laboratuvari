@@ -321,5 +321,39 @@
   "Shield 1\\.0\\.0",
   "\\(per 1,000\\)",
   "\\d+ ms\\b"
+ ],
+ "iki_sekme": [
+  {
+   "ad": "Taslak: A sekmesinde yazılan kural adı, B sekmesinin tip sayısı değişikliğinden sonra duruyor",
+   "a": [
+    {
+     "tikla": "#t-kural"
+    },
+    {
+     "yaz": [
+      "#kAd",
+      "Sekme A kuralı"
+     ]
+    },
+    {
+     "js": "() => document.querySelector('#kAd').dispatchEvent(new Event('input', {bubbles: true}))"
+    }
+   ],
+   "b": [
+    {
+     "tikla": "#t-ekip"
+    },
+    {
+     "yaz": [
+      "[data-tip=\"hizli\"]",
+      "17"
+     ]
+    },
+    {
+     "js": "() => { const e = document.querySelector('[data-tip=\"hizli\"]'); e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})) }"
+    }
+   ],
+   "kontrol": "() => { const s = JSON.parse(localStorage.getItem('tesvik-taslak') || '{}'); const ad = (s.kurallar || [])[s.aktif || 0]?.ad, n = (s.tipler || {}).hizli; return ad === 'Sekme A kuralı' && n === 17 || ('kayıtta kural adı ' + ad + ', hızlı tip ' + n) }"
+  }
  ]
 }
