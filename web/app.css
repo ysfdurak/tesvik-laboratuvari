@@ -26,6 +26,9 @@ button, select { cursor: pointer }
 a { color: var(--accent) }
 .muted { color: var(--muted) } .m0 { margin: 0 } .fs13 { font-size: 13px }
 .bar { display: flex; justify-content: flex-end; gap: 16px; font-size: 13.5px; flex-wrap: wrap }
+[data-geri-bildirim-yer] { display: inline-flex; width: 40px; height: 40px; flex: none }
+[data-geri-bildirim-yer] > [data-geri-bildirim-dugme] { margin: 0 }   /* şablon sürüm 4 yuvada da 6 px sol boşluk bırakıyor; şablon düzelince kaldır */
+@media (max-width: 400px) { .bar { gap: 8px } }   /* telefonda bağlantılar ve geri bildirim yeri tek satırda kalsın */
 .link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; justify-self: start }
 .link.tehlike { color: var(--high) }
 .top h1 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em }
