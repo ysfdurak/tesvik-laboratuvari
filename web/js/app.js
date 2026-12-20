@@ -41,6 +41,7 @@ async function calistir() {
   const g = girdi(S.kurallar[S.aktif]), a = anahtar(g);
   try { const r = await istek('calistir', { girdi: g }); S.sonuc = r; S.sonucAnahtar = a; S.deneme = {}; cizSonuc(); cizAciklar(); cizSekmeler(); $('hizli').textContent = ozetCumle(r, S.lang); }
   catch (e) { $('durum').textContent = hataMetni(e); }
+  finally { $('wrap').classList.remove('acilis'); }   // açılışta ayrılan yer ilk sonuçtan sonra bırakılır (index.html)
 }
 async function karsilastir() {
   if (S.kurallar.length < 2) { cizKars(); return; }

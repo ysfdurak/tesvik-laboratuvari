@@ -39,6 +39,8 @@ a { color: var(--accent) }
 .tab .sayac { font-size: 11.5px; background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: 0 6px; line-height: 17px }
 .tab .sayac.yok { background: var(--sunken); color: var(--muted) }
 .panel { display: grid; gap: 16px; min-width: 0 }
+/* açılış: ilk sonuç gelene kadar sonuç alanı ekran boyu yer tutar; alt bilgi ilk ekranda görünüp itilmez (CLS) */
+.acilis #p-sonuc { min-height: 100vh }
 
 .kutu { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 14px; min-width: 0 }
 .kgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 16px; align-items: start }
