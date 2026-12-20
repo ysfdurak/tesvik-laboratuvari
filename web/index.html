@@ -18,7 +18,9 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="wrap">
+<!-- Açılışta yer ayrılır (CLS, 20 Aralık 2026): giriş metinleri ve sekmeler HTML'de gelir; ilk sonuç çizilene kadar
+     "acilis" sınıfı sonuç alanına ekran boyu verir, alt bilgi ilk ekranda görünüp aşağı itilmez. Test: tests/ekran/kayma_testi.py -->
+<div class="wrap acilis" id="wrap">
   <nav class="bar" aria-label="Bağlantılar">
     <a href="https://github.com/ysfdurak/tesvik-laboratuvari/blob/main/docs/MCP.md" data-i18n="foot.mcp">Claude ile kullan (MCP)</a>
     <a href="https://github.com/ysfdurak/tesvik-laboratuvari" data-i18n="foot.kaynak">Kaynak kod</a>
@@ -26,11 +28,11 @@
   </nav>
   <header class="top">
     <h1 data-i18n="brand">Teşvik Laboratuvarı</h1>
-    <p class="lead" data-i18n="lead"></p>
+    <p class="lead" data-i18n="lead">Prim ya da teşvik kuralını kur, ekibini tanımla ya da haftalık dökümünü yükle. Simülasyondaki çalışanlar kurala kendi çıkarlarına göre tepki verir: kolay işi kapar, eşikte durur, ekip priminde geri durur, hatayı gizler. Kuralın nerede delindiğini, kime yük bindiğini ve neye mal olduğunu uygulamadan önce görürsün.</p>
   </header>
 
-  <p class="giris" id="giris"></p>
-  <div class="tabs" role="tablist" id="sekmeler" aria-label="Bölümler"></div>
+  <p class="giris" id="giris">Örnek: Yıldız Ev &amp; Yaşam, Gebze Ana Dağıtım Merkezi toplama ekibi (20 kişi), kural "Satır başı prim". Kendi kuralını Kural sekmesinden, ekibini Ekip sekmesinden kur.</p>
+  <div class="tabs" role="tablist" id="sekmeler" aria-label="Bölümler"><button type="button" class="tab" role="tab" id="t-kural" aria-controls="p-kural" aria-selected="false" tabindex="-1" data-sekme="kural">Kural</button><button type="button" class="tab" role="tab" id="t-ekip" aria-controls="p-ekip" aria-selected="false" tabindex="-1" data-sekme="ekip">Ekip</button><button type="button" class="tab" role="tab" id="t-sonuc" aria-controls="p-sonuc" aria-selected="true" tabindex="0" data-sekme="sonuc">Sonuç</button><button type="button" class="tab" role="tab" id="t-acik" aria-controls="p-acik" aria-selected="false" tabindex="-1" data-sekme="acik">Açıklar</button><button type="button" class="tab" role="tab" id="t-kars" aria-controls="p-kars" aria-selected="false" tabindex="-1" data-sekme="kars">Karşılaştır</button></div>
 
   <section class="panel" id="p-kural" role="tabpanel" aria-labelledby="t-kural" hidden>
     <div class="kgrid">
@@ -79,7 +81,7 @@
     <button type="button" class="ana" id="dene2" data-i18n="k.dene">Kuralı dene</button>
   </section>
 
-  <section class="panel" id="p-sonuc" role="tabpanel" aria-labelledby="t-sonuc" hidden>
+  <section class="panel" id="p-sonuc" role="tabpanel" aria-labelledby="t-sonuc">
     <div id="sonuc"></div>
   </section>
   <section class="panel" id="p-acik" role="tabpanel" aria-labelledby="t-acik" hidden>
