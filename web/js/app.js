@@ -428,6 +428,12 @@ function taslakOku() {
 let taslakZaman = 0;
 for (const olay of ['input', 'change', 'click']) document.addEventListener(olay, () => { clearTimeout(taslakZaman); taslakZaman = setTimeout(taslakKaydet, 150); });
 taslakOku();
+// İki sekme (ekran testi iki_sekme, 20 Aralık 2026): her sekme bütün taslağı tek anahtara yazar. Öbür sekme yazınca bu sekme
+// taslağı ondan yeniden okur; yoksa bu sekmenin bir sonraki tıklaması öbüründe kurulan kuralı sessizce siliyordu.
+addEventListener('storage', e => {
+  if (e.key !== TASLAK || e.newValue == null) return;
+  clearTimeout(taslakZaman); taslakOku(); S.sonucAnahtar = ''; S.karsAnahtar = ''; hepsiniCiz(); if (S.sonuc) calistir();
+});
 
 function hepsiniCiz() { metinler(); cizSekmeler(); cizKural(); cizEkip(); cizSonuc(); cizAciklar(); cizKars(); mesgulCiz(); }
 $('langSwitch').addEventListener('click', () => {
