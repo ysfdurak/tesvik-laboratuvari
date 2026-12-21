@@ -3,6 +3,7 @@
 ## Yayınlanmamış · 20 Aralık 2026 (açılış kayması)
 
 - **Açılış kayması.** Telefonda yavaş ağda açılışta sayfa kayıyordu (CLS 0,256; bütçe 0,25): giriş metni ve sekmeler betikle doluyor, alt bilgi ilk ekranda görünüp sonuç çizilince aşağı itiliyordu. 19 Aralık'ta uzayan gizlilik notu alt bilgiyi büyütüp aşımı açığa çıkardı. Giriş metni ve sekmeler artık HTML'de geliyor, sonuç alanı ilk sonuca kadar ekran boyu yer tutuyor. Yerelde (telefon, yavaş ağ): CLS 0,253 → 0,017; ilk boyama 2,2 → 0,7 sn.
+- **Geri bildirim düğmesi.** Üst çubukta yeri baştan ayrılıyor (`data-geri-bildirim-yer`); düğme açılıştan sonra bağlantıları kaydırmıyor, telefonda (360 px) çubuk tek satırda. Ortak `geri-bildirim.js` sürüm 4, ekran testi şablonu güncel.
 - **Test.** `tests/ekran/kayma_testi.py` (CLS ≤ 0,1; telefonda LCP ≤ 2500 ms; HTML'deki hazır metin uygulamanın çizdiğiyle aynı) CI'da her PR'da koşuyor; eski kodda kırmızı.
 
 ## Yayınlanmamış · 19 Aralık 2026 (kullanıcı kararları)
