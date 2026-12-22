@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış · 22 Aralık 2026
+
+- **CSV okuma ortak pakette.** Metin olmayan dosya söylenir; tek sütunda "1,5" bölünmez; `sep=;` satırı veri sayılmaz.
+
 ## 0.1.2 · 22 Aralık 2026 (açılış kayması, kurum paketi)
 
 - **Kurum paketi: nginx örneği düzeldi.** Örnek ayarla kurulunca tarayıcı uygulamayı açmak yerine dosyayı indiriyordu. Önceki paketi nginx'e kuranlar `types {` satırının üstüne `include /etc/nginx/mime.types;` ekleyerek de düzeltebilir.
