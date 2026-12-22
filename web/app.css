@@ -182,3 +182,5 @@ td.say, th.say { text-align: right; white-space: nowrap }
 }
 /* Uzun, boşluksuz kural adı (ör. 600 harf) satıra sarılır; tur 2 maymun bulgusu (tohum 20261219), 19 Aralık 2026 */
 p.muted, .ozet, th small { overflow-wrap: anywhere }
+/* Uzun kural ve ekip adı (60 harf, boşluksuz) giriş cümlesinde sayfayı taşırıyordu (hoyrat testi, 22 Aralık 2026) */
+.giris { overflow-wrap: anywhere }
