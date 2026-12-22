@@ -8,6 +8,8 @@ import { SABLON_SIRA, SABLONLAR, sablon } from './sablon.js';
 import { bulguMetni } from './acik.js';
 import { ozetCumle, degisim } from './core.js';
 import { kuralRaporu, karsilastirmaRaporu, kisiCsv, olcutDeger, OLCUT_SIRA, METIN } from './rapor.js';
+import { sayiAlaniKoru } from './ortak-arayuz.js';
+import { yerelGun } from './ortak-zaman.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -146,7 +148,7 @@ $('p-kural').addEventListener('input', e => {
 });
 // Sayı alanı seçiliyken sayfa tekerlekle kaydırılınca tarayıcı değeri değiştirir (taban 30000 → 29500, prim sonucu sessizce
 // değişir; hata defteri 439). Alan bırakılır, sayfa kayar, değer kalır.
-document.addEventListener('wheel', e => { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { passive: true });
+sayiAlaniKoru();
 
 // Sınır dışı, boş ya da okunamayan sayı sessizce başka bir değerle hesaplanmasın (hata defteri 56): alan bıraktığında
 // hesapta kullanılan değeri gösterir, durum satırı da söyler. Ör. taban −1 yazılınca 0 ₺ ile hesaplanıyor, alanda −1 kalıyordu.
@@ -310,7 +312,7 @@ function cizSonuc() {
       <button type="button" class="link" data-indir="tarif">${esc(L('s.tarifKaydet'))}</button><button type="button" class="link" data-tarifYukle>${esc(L('s.tarifYukle'))}</button></div>
     <p class="dogrula">${esc(dog)}${M.yakinsadi ? '' : ' ' + esc(L('s.yakinsamadi', { tur: M.tur }))}</p>`;
 }
-const tarih = () => new Date().toISOString().slice(0, 10);
+const tarih = () => yerelGun();
 const dosyaAdi = s => String(s).toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'kural';
 function indir(ad, icerik, tip) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([icerik], { type: tip })); a.download = ad; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function tarif() { return { uygulama: 'tesvik-laboratuvari', surum: SURUM, kurallar: S.kurallar, aktif: S.aktif, ekip: { mod: S.ekip.mod, tipler: S.ekip.tipler, kisiler: S.ekip.kisiler }, ortam: S.ortam, tohum: S.tohum }; }

@@ -17,6 +17,7 @@ import { bulguMetni } from '../web/js/acik.js';
 import { kuralRaporu, karsilastirmaRaporu, olcutDeger, OLCUT_SIRA, METIN } from '../web/js/rapor.js';
 import { readWorkbook } from '../web/js/read.js';
 import { dokumOku, kalibreEt } from '../web/js/kalibre.js';
+import { yerelGun } from '../web/js/ortak-zaman.js';
 
 const ROOTS = (process.argv.slice(2).filter(a => !a.startsWith('--')).length ? process.argv.slice(2).filter(a => !a.startsWith('--')) : []).map(r => path.resolve(r));
 const KLASORSUZ = 'Dosya erişimi kapalı: sunucu izinli klasör verilmeden başlatıldı. MCP ayarında komutun sonuna klasörü ekleyin (node mcp/server.mjs <klasör>). / File access is off: start the server with an allowed folder.';
@@ -215,7 +216,7 @@ server.registerTool('rapor_kaydet', {
   const dil = a.dil || 'tr';
   if (!a.kural && !a.kurallar) throw new Error('kural ya da kurallar gerekli / rule or rules required');
   const hedef = await yeniDosya(a.hedef), e = await ekipOf(a.ekip, dil), ortam = { ...(e.ortam || {}), ...(a.ortam || {}) };
-  const tarih = new Date().toISOString().slice(0, 10);
+  const tarih = yerelGun();
   const md = a.kurallar
     ? karsilastirmaRaporu(karsilastir({ kurallar: a.kurallar.map(x => kuralOf(x, dil)), ekip: e.ekip, ortam, tohum: a.tohum }), dil, tarih)
     : kuralRaporu(calistir({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam, tohum: a.tohum, dogrulama: true }), dil, tarih);
