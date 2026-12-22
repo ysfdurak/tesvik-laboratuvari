@@ -82,6 +82,8 @@ fayda = beklenen ücret − risk × ½ × sd(ücret)
 ```
 Efor maliyetinin bu biçimi bir şeyi kolay anlatır: satır başı `w` ₺ ödeyen bir kuralda en iyi efor yaklaşık `1 + η × (w × aylık satır) / taban`. Örnek: 0,30 ₺ × 15.000 satır / 30.000 ₺ = 0,15 → duyarlılığı 1 olan biri yaklaşık %15 daha hızlı çalışır. Bu, literatürdeki bilinen bir örnekle aynı mertebede: Lazear'ın (2000) Safelite çalışmasında saat ücretinden adet primine geçiş verimliliği yaklaşık %44 artırmış, bunun yaklaşık yarısı teşvik etkisi (kalanı daha hızlıların işe gelmesi) olarak açıklanmıştır.
 
+**Modelin kendisi de bu ölçüyle sınanır** (22 Aralık 2026, `tests/core.test.mjs`): eşiksiz 0,30 ₺ prim çıktıyı yaklaşık %15, 0,50 ₺ yaklaşık %29 artırıyor; Lazear'ın çalışma raporu (NBER 5672) neyin sabit tutulduğuna göre %20-36 veriyor. İki sınır: model işe giriş çıkışı (seçilme etkisini) hesaplamaz, tempo tavanı (1,3) yüzünden çıktı artışı da %50'yi geçemez. Prim çok yükseldiğinde sonuç bu tavanın sonucudur, bir ölçüm değil.
+
 **Karşılıklılık:** ekip priminde kişinin alışkanlık eforu ekibin ortalamasına doğru kayar (koşullu işbirliği). Bedavacılar yavaşlarsa çalışkanlar da biraz yavaşlar.
 
 **Hedef yükseltme:** kişi, "gelecek ay da aynı davranırsam eşik yükselir, şu kadar kaybederim" hesabını faydasına ekler. İlk denemede bu kayıp kişinin bir önceki davranışına göre hesaplanıyordu ve hesap döngüye girdi; kişinin **şimdiki** davranışına göre hesaplanınca hedef tutarlı hâle geldi ve denge oturdu.

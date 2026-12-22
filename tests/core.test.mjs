@@ -172,3 +172,12 @@ test('GH-032 varsayım duyarlılığı: senaryolar, aralık ve "sağlam mı" kar
   const t = r.senaryolar.find((x) => x.ad === 'temel').degisim.cikti, y = r.senaryolar.find((x) => x.ad === 'duyarlilikYuksek').degisim.cikti;
   assert.ok(y >= t - 0.02, `eta ×1,5 çıktı değişimi ${y} < temel ${t}`);
 });
+
+test('gerçek ölçü: tam adet priminin teşvik etkisi yayımlanmış ölçümün mertebesinde', () => {
+  // Lazear, NBER 5672 (Safelite, saat ücretinden adet primine): verim artışı neyin sabit tutulduğuna göre %20-36 (AER 2000: işçi başına %44, giren çıkan dahil).
+  // Model kimsenin işe girip çıkmasını hesaplamaz; bu yüzden yalnız alt uçla, geniş bir bantla karşılaştırılır.
+  const oran = (p) => { const r = calistir({ kural: { taban: 30000, bloklar: [{ tur: 'adet', oran: p, esik: 0, olcu: 'ham' }] }, ortam: { isSecimi: false } }); return r.S.M.cikti / r.B.M.cikti - 1; };
+  const hafif = oran(0.3), orta = oran(0.5);
+  assert.ok(hafif > 0.08 && hafif < 0.25, `0,30 ₺: ${hafif}`);
+  assert.ok(orta > 0.2 && orta < 0.36, `0,50 ₺: ${orta}`);
+});
