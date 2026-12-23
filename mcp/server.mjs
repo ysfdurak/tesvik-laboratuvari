@@ -9,7 +9,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import JSZip from 'jszip';
-import { SURUM, BLOKLAR, BLOK_SIRA, TIPLER, TIP_SIRA, ORTAM, SINIR } from '../web/js/model.js';
+import { SURUM, BLOKLAR, BLOK_SIRA, TIPLER, TIP_SIRA, ORTAM, ORTAM_ARALIK, SINIR } from '../web/js/model.js';
 import { okunus, kuralDuzelt } from '../web/js/kural.js';
 import { SABLONLAR, SABLON_SIRA, sablon } from '../web/js/sablon.js';
 import { calistir, karsilastir, dene, ozetCumle, degisim, duyarlilik } from '../web/js/core.js';
@@ -40,17 +40,29 @@ async function yeniDosya(p) {
 const text = s => ({ content: [{ type: 'text', text: s }] });
 
 // Ortak girdi şemaları
-const BLOK = z.object({ tur: z.enum(BLOK_SIRA) }).passthrough();
-const KURAL = z.union([z.enum(SABLON_SIRA), z.object({ ad: z.string().max(60).optional(), taban: z.number().min(0).optional(), bloklar: z.array(BLOK).max(SINIR.blok) })])
+// Bilinmeyen alan ve aralık dışı değer reddedilir: önceden sessizce varsayılana dönüyor, sonuç başka bir kuralınmış gibi
+// geliyordu ("hedef: 18000" yazılan eşik primi 13.500 ile hesaplandı; 23 Aralık 2026). Doğru adlar hata iletisindedir.
+const sayiAlan = ([lo, hi, def]) => z.number().min(lo).max(hi).optional().describe(`${lo}–${hi}, varsayılan ${def}`);
+const kapali = (sekil, ad) => z.strictObject(sekil, { error: i => i.code === 'unrecognized_keys' ? `${ad}: tanınmayan alan / unknown field: ${i.keys.join(', ')}. Geçerli alanlar / valid fields: ${Object.keys(sekil).join(', ')}` : undefined });
+const BLOK = z.discriminatedUnion('tur', BLOK_SIRA.map(tur => {
+  const d = BLOKLAR[tur], s = { tur: z.literal(tur) };
+  for (const [k, a] of Object.entries(d.p)) s[k] = sayiAlan(a);
+  if (d.olcu) s.olcu = z.enum(['ham', 'zorluk']).optional();
+  for (const k of ['paylasim', 'etki', 'kaynak']) if (d[k]) s[k] = z.enum(d[k]).optional();
+  if (d.basamak) s.basamaklar = z.array(kapali({ esik: z.number().min(0).max(1e7), tutar: z.number().min(0).max(1e6) }, 'basamak')).min(1).max(SINIR.basamak);
+  return kapali(s, tur);
+}));
+const KURAL = z.union([z.enum(SABLON_SIRA), kapali({ ad: z.string().max(60).optional(), taban: z.number().min(0).max(1e7).optional(), bloklar: z.array(BLOK).max(SINIR.blok) }, 'kural')])
   .describe('Hazır kural adı (sablonlari_listele) ya da { ad, taban (₺/ay), bloklar: [{ tur, ...parametreler }] }');
-const EKIP = z.object({
-  tipler: z.object(Object.fromEntries(TIP_SIRA.map(t => [t, z.number().int().min(0).max(SINIR.kisi).optional()]))).optional().describe('Tip başına kişi sayısı, ör. { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 }'),
-  dokum: z.object({ dosya: z.string().describe('İzinli klasördeki CSV ya da .xlsx (kişi, satır, saat; isteğe bağlı dönem, hata, zor iş payı)'), bugunku_kural: KURAL.optional().describe('Döküm toplanırken geçerli kural; yoksa primsiz'), takma_ad: z.boolean().optional() }).optional(),
-}).optional().describe('Ekip: tip sayıları ya da döküm. Verilmezse örnek ekip (20 kişi).');
-const ORTAM_S = z.object({
-  saat: z.number().optional(), zorPay: z.number().optional().describe('Zor satır payı 0-1'), zorKat: z.number().optional(), isSecimi: z.boolean().optional().describe('Çalışan işi havuzdan seçebiliyor mu'),
-  kaydirma: z.boolean().optional(), dalga: z.number().optional(), akilcilik: z.number().optional(), eMax: z.number().optional(),
-}).optional().describe('Çalışma ortamı (sablonlari_listele varsayılanları gösterir)');
+const EKIP = kapali({
+  tipler: kapali(Object.fromEntries(TIP_SIRA.map(t => [t, z.number().int().min(0).max(SINIR.kisi).optional()])), 'tipler').optional().describe('Tip başına kişi sayısı, ör. { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 }'),
+  dokum: kapali({ dosya: z.string().describe('İzinli klasördeki CSV ya da .xlsx (kişi, satır, saat; isteğe bağlı dönem, hata, zor iş payı)'), bugunku_kural: KURAL.optional().describe('Döküm toplanırken geçerli kural; yoksa primsiz'), takma_ad: z.boolean().optional() }, 'dokum').optional(),
+}, 'ekip').optional().describe('Ekip: tip sayıları ya da döküm. Verilmezse örnek ekip (20 kişi).');
+const aralik = k => z.number().min(ORTAM_ARALIK[k][0]).max(ORTAM_ARALIK[k][1]).optional();
+const ORTAM_S = kapali({
+  saat: aralik('saat'), zorPay: aralik('zorPay').describe('Zor satır payı 0-0,9'), zorKat: aralik('zorKat'), isSecimi: z.boolean().optional().describe('Çalışan işi havuzdan seçebiliyor mu'),
+  kaydirma: z.boolean().optional(), dalga: aralik('dalga'), akilcilik: aralik('akilcilik'), eMax: aralik('eMax'),
+}, 'ortam').optional().describe('Çalışma ortamı (sablonlari_listele varsayılanları gösterir)');
 const DIL = z.enum(['tr', 'en']).optional();
 
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
@@ -85,6 +97,13 @@ function kalibreMetni(k, dil) {
   return dil === 'en'
     ? `Team from report: ${k.kisiSayisi} people, ${k.kayitSayisi} ${DONEM.en[k.donemTuru]} records; today's behaviour reproduced within ${yz(dil, k.uyum.hiz)} (speed)${k.uyum.hata == null ? '' : ` and ${yz(dil, k.uyum.hata)} (errors)`}. Speed and error rate come from the data; behavioural tendencies are type defaults.\n\n`
     : `Dökümden ekip: ${k.kisiSayisi} kişi, ${k.kayitSayisi} kayıt (${DONEM.tr[k.donemTuru]}); bugünkü davranış hızda ${yz(dil, k.uyum.hiz)}${k.uyum.hata == null ? '' : `, hatada ${yz(dil, k.uyum.hata)}`} farkla tutturuldu. Hız ve hata oranı veriden; davranış eğilimleri tip varsayılanı.\n\n`;
+}
+// Hesabın hangi ekiple yapıldığı çıktının başında durur: ekip verilmediyse örnek ekip olduğu görülür.
+function ekipSatiri(e, S, dil) {
+  if (e && e.dokum) return '';
+  const say = {}; for (const k of S.K) say[k.tip] = (say[k.tip] || 0) + 1;
+  const dagilim = TIP_SIRA.filter(t => say[t]).map(t => `${say[t]} ${METIN[dil].tip[t]}`).join(', ');
+  return dil === 'en' ? `Team: ${S.K.length} people${e && e.tipler ? '' : ' (sample team; none was given)'}: ${dagilim}\n\n` : `Ekip: ${S.K.length} kişi${e && e.tipler ? '' : ' (örnek ekip; ekip verilmedi)'}: ${dagilim}\n\n`;
 }
 function sonucMetni(r, dil, kisiSayisi = 12) {
   const T = METIN[dil], M = r.S.M, B = r.B.M, o = [];
@@ -132,7 +151,7 @@ server.registerTool('kurali_dene', {
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
   const r = calistir({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum, dogrulama: true });
-  return text(kalibreMetni(e.kalibre, dil) + sonucMetni(r, dil, a.kisi_sayisi ?? 12));
+  return text(kalibreMetni(e.kalibre, dil) + ekipSatiri(a.ekip, r.S, dil) + sonucMetni(r, dil, a.kisi_sayisi ?? 12));
 });
 
 server.registerTool('varsayim_duyarliligi', {
