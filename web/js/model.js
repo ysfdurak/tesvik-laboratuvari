@@ -72,3 +72,7 @@ export const SINIR = { kisi: 200, blok: 12, basamak: 8, kural: 4, gerceklesme: 5
 export const ADLAR = ['Ali', 'Ayşe', 'Mehmet', 'Fatma', 'Mustafa', 'Zeynep', 'Hasan', 'Elif', 'Hüseyin', 'Emine', 'İbrahim', 'Hatice', 'Murat', 'Merve', 'Ömer', 'Esra', 'Yusuf', 'Kübra', 'Emre', 'Büşra',
   'Burak', 'Derya', 'Serkan', 'Gamze', 'Kemal', 'Sevgi', 'Okan', 'Yasemin', 'Tolga', 'Özlem', 'Cem', 'Pınar', 'Volkan', 'Aslı', 'Kaan', 'Dilek', 'Onur', 'Gül', 'Erkan', 'Selin',
   'Barış', 'Tuğba', 'Selim', 'Ebru', 'Uğur', 'Nur', 'Can', 'İrem', 'Berk', 'Melek', 'Hakan', 'Sibel', 'Levent', 'Hande', 'Taner', 'Seda', 'Sinan', 'Burcu', 'Erdem', 'Ceren'];
+// İngilizce arayüzde örnek ekip İngilizce adlarla kurulur (Türkçe listeyle aynı sıra ve sayı).
+export const ADLAR_EN = ['Chris', 'Sarah', 'Matt', 'Holly', 'Martin', 'Rachel', 'Peter', 'Sophie', 'Luke', 'Emily', 'Adam', 'Grace', 'Daniel', 'Leah', 'Shane', 'Rosie', 'Toby', 'Tessa', 'Ben', 'Beth',
+  'Tyler', 'Ellie', 'Liam', 'Abby', 'Steve', 'Emma', 'Rob', 'Jasmine', 'James', 'Amber', 'Jake', 'Hannah', 'Marcus', 'Faith', 'Owen', 'Gail', 'Kevin', 'Ruth', 'Simon', 'Amy',
+  'Oscar', 'Megan', 'Scott', 'Olivia', 'Neil', 'Nora', 'Nathan', 'Kate', 'Lucas', 'Iris', 'Ethan', 'Jess', 'Paul', 'Claire', 'Wade', 'Fiona', 'Jack', 'Lily', 'Colin', 'Zoe'];

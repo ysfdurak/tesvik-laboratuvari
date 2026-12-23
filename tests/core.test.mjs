@@ -181,3 +181,13 @@ test('gerçek ölçü: tam adet priminin teşvik etkisi yayımlanmış ölçüm�
   assert.ok(hafif > 0.08 && hafif < 0.25, `0,30 ₺: ${hafif}`);
   assert.ok(orta > 0.2 && orta < 0.36, `0,50 ₺: ${orta}`);
 });
+
+// Örnek ekip arayüzün diliyle kurulur: İngilizce ekranda Türkçe kişi adı kalmaz, sayılar değişmez.
+test('örnek ekip İngilizcede İngilizce adlarla kurulur, parametreler aynıdır', async () => {
+  const { ADLAR, ADLAR_EN } = await import('../web/js/model.js');
+  assert.equal(ADLAR_EN.length, ADLAR.length);
+  assert.equal(new Set(ADLAR_EN).size, ADLAR_EN.length);
+  const tr = ekipKur({ tipler: { hizli: 70 } }, 3), en = ekipKur({ tipler: { hizli: 70 }, dil: 'en' }, 3);
+  assert.equal(tr[0].ad, 'Ali'); assert.equal(en[0].ad, 'Chris'); assert.equal(en[60].ad, 'Chris 2');
+  assert.deepEqual(en.map(({ ad, ...k }) => k), tr.map(({ ad, ...k }) => k));
+});

@@ -56,7 +56,7 @@ const DIL = z.enum(['tr', 'en']).optional();
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
 const dokumOnbellek = new Map();
 async function ekipOf(e, dil) {
-  if (!e) return { ekip: {} };
+  if (!e) return { ekip: { dil } };
   if (e.dokum) {
     const real = await okunacak(e.dokum.dosya), st = await fs.stat(real);
     const bugun = e.dokum.bugunku_kural ? kuralOf(e.dokum.bugunku_kural, dil) : { bloklar: [] };
@@ -76,7 +76,7 @@ async function ekipOf(e, dil) {
     const c = dokumOnbellek.get(anahtar);
     return { ekip: { kisiler: c.kisiler }, ortam: c.ortam, kalibre: c.rapor, gozlenen: c.gozlenen };
   }
-  return { ekip: e.tipler ? { tipler: e.tipler } : {} };
+  return { ekip: e.tipler ? { tipler: e.tipler, dil } : { dil } };
 }
 const DONEM = { tr: { gun: 'günlük', hafta: 'haftalık', ay: 'aylık' }, en: { gun: 'daily', hafta: 'weekly', ay: 'monthly' } };
 const yz = (dil, x, d = 1) => dil === 'en' ? (x * 100).toFixed(d) + '%' : '%' + (x * 100).toFixed(d).replace('.', ',');
