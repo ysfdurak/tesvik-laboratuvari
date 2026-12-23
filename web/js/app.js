@@ -405,6 +405,7 @@ function cizKars() {
 function metinler() {
   document.documentElement.lang = S.lang; document.title = L('title');
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = L(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-attr]')) for (const cift of el.dataset.i18nAttr.split(',')) { const [ad, k] = cift.split(':'); el.setAttribute(ad, L(k)); }
   $('giris').textContent = L('giris', { n: TIP_SIRA.reduce((s, x) => s + (+S.ekip.tipler[x] || 0), 0), kural: S.kurallar[0].ad });
 }
 /* ---------------------------------------------------------------- taslağı saklama */

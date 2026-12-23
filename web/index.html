@@ -21,7 +21,7 @@
 <!-- Açılışta yer ayrılır (CLS, 20 Aralık 2026): giriş metinleri ve sekmeler HTML'de gelir; ilk sonuç çizilene kadar
      "acilis" sınıfı sonuç alanına ekran boyu verir, alt bilgi ilk ekranda görünüp aşağı itilmez. Test: tests/ekran/kayma_testi.py -->
 <div class="wrap acilis" id="wrap">
-  <nav class="bar" aria-label="Bağlantılar">
+  <nav class="bar" aria-label="Bağlantılar" data-i18n-attr="aria-label:foot.links">
     <a href="https://github.com/ysfdurak/tesvik-laboratuvari/blob/main/docs/MCP.md" data-i18n="foot.mcp">Claude ile kullan (MCP)</a>
     <a href="https://github.com/ysfdurak/tesvik-laboratuvari" data-i18n="foot.kaynak">Kaynak kod</a>
     <button id="langSwitch" class="link" type="button" data-i18n="lang">English</button><span data-geri-bildirim-yer></span>
@@ -32,7 +32,7 @@
   </header>
 
   <p class="giris" id="giris">Örnek: Yıldız Ev &amp; Yaşam, Gebze Ana Dağıtım Merkezi toplama ekibi (20 kişi), kural "Satır başı prim". Kendi kuralını Kural sekmesinden, ekibini Ekip sekmesinden kur.</p>
-  <div class="tabs" role="tablist" id="sekmeler" aria-label="Bölümler"><button type="button" class="tab" role="tab" id="t-kural" aria-controls="p-kural" aria-selected="false" tabindex="-1" data-sekme="kural">Kural</button><button type="button" class="tab" role="tab" id="t-ekip" aria-controls="p-ekip" aria-selected="false" tabindex="-1" data-sekme="ekip">Ekip</button><button type="button" class="tab" role="tab" id="t-sonuc" aria-controls="p-sonuc" aria-selected="true" tabindex="0" data-sekme="sonuc">Sonuç</button><button type="button" class="tab" role="tab" id="t-acik" aria-controls="p-acik" aria-selected="false" tabindex="-1" data-sekme="acik">Açıklar</button><button type="button" class="tab" role="tab" id="t-kars" aria-controls="p-kars" aria-selected="false" tabindex="-1" data-sekme="kars">Karşılaştır</button></div>
+  <div class="tabs" role="tablist" id="sekmeler" aria-label="Bölümler" data-i18n-attr="aria-label:sekmeler.ad"><button type="button" class="tab" role="tab" id="t-kural" aria-controls="p-kural" aria-selected="false" tabindex="-1" data-sekme="kural">Kural</button><button type="button" class="tab" role="tab" id="t-ekip" aria-controls="p-ekip" aria-selected="false" tabindex="-1" data-sekme="ekip">Ekip</button><button type="button" class="tab" role="tab" id="t-sonuc" aria-controls="p-sonuc" aria-selected="true" tabindex="0" data-sekme="sonuc">Sonuç</button><button type="button" class="tab" role="tab" id="t-acik" aria-controls="p-acik" aria-selected="false" tabindex="-1" data-sekme="acik">Açıklar</button><button type="button" class="tab" role="tab" id="t-kars" aria-controls="p-kars" aria-selected="false" tabindex="-1" data-sekme="kars">Karşılaştır</button></div>
 
   <section class="panel" id="p-kural" role="tabpanel" aria-labelledby="t-kural" hidden>
     <div class="kgrid">
@@ -45,7 +45,7 @@
         <label class="dar"><span data-i18n="k.taban">Taban ücret (₺/ay)</span><input id="taban" type="number" min="0" step="500" inputmode="numeric"></label>
         <h2 class="h3" data-i18n="k.bloklar">Kural blokları</h2>
         <div id="bloklar" class="bloklar"></div>
-        <div class="blokEkle"><select id="blokTur" aria-label="Blok türü"></select><button type="button" id="blokEkle" class="ikinci" data-i18n="k.blokEkle">Blok ekle</button></div>
+        <div class="blokEkle"><select id="blokTur" aria-label="Blok türü" data-i18n-attr="aria-label:k.blokTur"></select><button type="button" id="blokEkle" class="ikinci" data-i18n="k.blokEkle">Blok ekle</button></div>
         <button type="button" id="kuralSil" class="link tehlike" data-i18n="k.sil">Bu kuralı sil</button>
       </div>
       <aside class="kutu okunus">
