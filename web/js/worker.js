@@ -24,7 +24,7 @@ self.onmessage = async ({ data: m }) => {
       self.postMessage({ id: m.id, tur: m.tur, sonuc: kalibreEt(okunan, m.secenek) });
     } else if (m.tur === 'ornek') {
       // Örnek döküm: varsayılan ekip, satır başı prim altında 12 hafta (kurgusal)
-      const K = ekipKur({}, 3), O = ortamDuzelt({}), D = denge(K, sablon('adet', m.dil), O), rng = new Rng(11);
+      const K = ekipKur({ dil: m.dil }, 3), O = ortamDuzelt({}), D = denge(K, sablon('adet', m.dil), O), rng = new Rng(11);
       const bas = m.dil === 'en' ? ['Person', 'Week', 'Lines', 'Errors', 'Hours', 'Hard share %'] : ['Personel', 'Hafta', 'Toplanan satır', 'Hata', 'Çalışma saati', 'Zor satır payı %'];
       const ay = m.dil === 'en' ? ',' : ';', sayi = x => m.dil === 'en' ? String(x) : String(x).replace('.', ',');
       const satir = [bas.join(ay)];

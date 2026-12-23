@@ -35,7 +35,7 @@ function mesgulCiz() { for (const b of [$('dene'), $('dene2')]) { b.disabled = S
 function hataMetni(e) { const kod = e && e.hata || 'genel'; return L('hataKod.' + kod, { m: e && e.mesaj || '', s: (e && e.eksik || []).map(x => L('sutunAd.' + x)).join(', ') }); }
 
 /* ---------------------------------------------------------------- girdi */
-function ekipGirdi() { return S.ekip.mod === 'dokum' && S.ekip.kisiler ? { kisiler: S.ekip.kisiler } : { tipler: S.ekip.tipler }; }
+function ekipGirdi() { return S.ekip.mod === 'dokum' && S.ekip.kisiler ? { kisiler: S.ekip.kisiler } : { tipler: S.ekip.tipler, dil: S.lang }; }
 function girdi(kural, dogrulama = true) { return { kural, ekip: ekipGirdi(), ortam: S.ortam, tohum: S.tohum, gerceklesme: 20, dogrulama }; }
 const anahtar = g => JSON.stringify(g);
 
