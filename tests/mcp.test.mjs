@@ -58,5 +58,13 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     assert.ok(oku.err && /İzinli klasörlerin dışı okunmaz/.test(oku.text));
     const kotu = await call('kurali_dene', { kural: { bloklar: [{ tur: 'yok' }] } });
     assert.ok(kotu.err);
+    // Yanlış alan adı ve aralık dışı değer sessizce varsayılana dönmez (23 Aralık 2026)
+    for (const [ad, g, desen] of [
+      ['blok alanı', { kural: { bloklar: [{ tur: 'esik', hedef: 18000, prim: 8000 }] } }, /hedef, prim.*esik, tutar/s],
+      ['ekip', { kural: 'adet', ekip: { hizli: 5 } }, /hizli.*tipler/s],
+      ['ortam aralığı', { kural: 'adet', ortam: { zorPay: 7 } }, /zorPay|0\.9/],
+      ['ortam alanı', { kural: 'adet', ortam: { zorpay: 0.4 } }, /zorpay.*zorPay/s],
+    ]) { const r = await call('kurali_dene', g); assert.ok(r.err && desen.test(r.text), `${ad}: ${r.text.slice(0, 300)}`); }
+    assert.match(d.text, /Ekip: 20 kişi \(örnek ekip; ekip verilmedi\)/); assert.match(ozel.text, /Team: 12 people: /);
   } finally { await client.close(); }
 });

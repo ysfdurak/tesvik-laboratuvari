@@ -1,7 +1,9 @@
 # Sürüm notları
 
-## Yayınlanmamış · 22 Aralık 2026
+## Yayınlanmamış · 23 Aralık 2026
 
+- **MCP: yanlış yazılan alan reddediliyor.** `hedef: 18000` gibi tanınmayan alan ya da aralık dışı değer sessizce varsayılana dönüyor, sonuç başka bir kuralla hesaplanıyordu. Artık hata gelir ve geçerli alanları yazar.
+- **Hesabın hangi ekiple yapıldığı yazıyor:** ekip verilmediyse "20 kişi (örnek ekip)" satırı çıkar.
 - **CSV okuma ortak pakette.** Metin olmayan dosya söylenir; tek sütunda "1,5" bölünmez; `sep=;` satırı veri sayılmaz.
 
 ## 0.1.2 · 22 Aralık 2026 (açılış kayması, kurum paketi)
