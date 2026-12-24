@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## 0.1.4 · 24 Aralık 2026
+
+- **MCP araç açıklamaları İngilizce.** Yapay zekâ aracı açıklamaya bakarak seçer; İngilizce kullanan da ne yaptığını görür. Araç adları ve yanıt dili (`dil`) değişmedi.
+- Hesap ve ekran değişmedi.
+- **English.** MCP tool and parameter descriptions are now in English; tool names and the answer language are unchanged.
+
 ## 0.1.3 · 24 Aralık 2026
 
 - **Ücret brüt.** Taban ücret alanı, kuralın okunuşu ve sonuç cümlesi ücretin brüt olduğunu yazar. Alanın altında yılın brüt asgari ücreti durur (2026: 33.030 ₺, 2027: 42.966 ₺; kaynak ÇSGB).
