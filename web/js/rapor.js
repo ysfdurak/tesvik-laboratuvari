@@ -1,5 +1,5 @@
 // Teşvik Laboratuvarı · rapor: tek kuralın ya da karşılaştırmanın Markdown raporu, kişi tablosunun CSV'si.
-import { SURUM } from './model.js';
+import { SURUM, ASGARI_BRUT } from './model.js';
 import { okunus, bicim } from './kural.js';
 import { bulguMetni } from './acik.js';
 import { ozetCumle, degisim, KARAR_OLCUTLERI } from './core.js';
@@ -9,6 +9,19 @@ const md = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, 
 const yz = (dil, x, d = 1) => dil === 'en' ? bicim(dil, x * 100, d) + '%' : '%' + bicim(dil, x * 100, d);
 const tl = (dil, x) => dil === 'en' ? '₺' + bicim(dil, Math.round(x)) : bicim(dil, Math.round(x)) + ' ₺';
 const isaretli = (dil, x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + yz(dil, Math.abs(x), d);
+
+/** Maliyet rakamının neyi kapsadığı: ekranda, raporda ve MCP'de aynı cümle (TSV-02). */
+export function maliyetNotu(dil, ortam) {
+  const k = ortam.maliyetKat, x = bicim(dil, k, 4);
+  if (dil === 'en') return k > 1 ? `Cost is the employer's cost: gross pay × ${x}. The factor scales the amounts; percentage changes stay the same.` : 'Cost is based on gross pay; the employer\'s social security share is not included. Enter an employer cost factor on the Rule tab to add it.';
+  return k > 1 ? `Maliyet işverene göredir: brüt ücret × ${x}. Katsayı tutarları büyütür, yüzde değişimi değiştirmez.` : 'Maliyet brüt ücret üzerindendir; işverenin SGK payı dahil değil. Kural sekmesinden işveren maliyet katsayısı girersen eklenir.';
+}
+/** Taban ücret alanının notu: içinde bulunulan yılın ve biliniyorsa sonraki yılın brüt asgari ücreti. Yıl bilinmiyorsa boş: eski rakam gösterilmez. */
+export function asgariNotu(dil, yil) {
+  if (!ASGARI_BRUT[yil]) return '';
+  const l = [yil, yil + 1].filter(y => ASGARI_BRUT[y]).map(y => dil === 'en' ? `${tl('en', ASGARI_BRUT[y])} in ${y}` : `${ek(String(y), 'bulunma')} ${tl('tr', ASGARI_BRUT[y])}`).join(', ');
+  return dil === 'en' ? `Gross minimum wage in Türkiye: ${l}.` : `Brüt asgari ücret: ${l}.`;
+}
 
 export const METIN = {
   tr: {
@@ -23,6 +36,7 @@ export const METIN = {
       `Akılcılık ${bicim('tr', r.ortam.akilcilik, 2)}: 1'in altında insanlar alışkanlıklarından daha zor ayrılır.`,
       `Ay ${bicim('tr', r.ortam.saat)} saat; satırların ${ek(yz('tr', r.ortam.zorPay, 0), 'iyelik')} zor, zor satır ${bicim('tr', r.ortam.zorKat, 1)} kat sürer; iş ${r.ortam.isSecimi ? 'havuzdan seçilebiliyor' : 'sistem tarafından atanıyor'}.`,
       'İş birimi: kolay satır eşdeğeri (zor satır, süresi kadar sayılır).',
+      maliyetNotu('tr', r.ortam),
       'Davranış eğilimleri (teşvike duyarlılık, dürüstlük, yardım) veriden çıkmaz; tip varsayılanıdır.',
       'Hukuk notları bilgi amaçlıdır, hukuki görüş değildir.'],
   },
@@ -38,6 +52,7 @@ export const METIN = {
       `Rationality ${bicim('en', r.ortam.akilcilik, 2)}: below 1 people stick closer to their habits.`,
       `A month is ${bicim('en', r.ortam.saat)} hours; ${yz('en', r.ortam.zorPay, 0)} of lines are hard and take ${bicim('en', r.ortam.zorKat, 1)}× as long; work is ${r.ortam.isSecimi ? 'picked from a pool' : 'assigned by the system'}.`,
       'Work unit: easy-line equivalent (a hard line counts as long as it takes).',
+      maliyetNotu('en', r.ortam),
       'Behavioural tendencies (responsiveness, honesty, helping) do not come from data; they are type defaults.',
       'Legal notes are information, not legal advice.'],
   },
@@ -82,7 +97,7 @@ export function karsilastirmaRaporu(K, dil = 'tr', tarih = '') {
   o.push(`${dil === 'en' ? 'Most balanced' : 'En dengeli'}: **${md(en.kural.ad)}**. ${md(ozetCumle(en, dil))}`, '');
   o.push(`| ${T.olcut} | ${T.primsiz} | ` + S.map(s => md(s.kural.ad)).join(' | ') + ' |', '|---|---:|' + S.map(() => '---:').join('|') + '|');
   for (const k of OLCUT_SIRA) o.push(`| ${T.k[k]} | ${olcutDeger(dil, k, S[0].B.M[k])} | ` + S.map(s => olcutDeger(dil, k, s.S.M[k])).join(' | ') + ' |');
-  o.push(`| ${dil === 'en' ? 'High-severity loopholes' : 'Yüksek önemde açık'} | | ` + S.map(s => s.bulgular.filter(b => b.onem === 'yuksek').length).join(' | ') + ' |', '');
+  o.push(`| ${dil === 'en' ? 'High-severity loopholes' : 'Yüksek önemde açık'} | | ` + S.map(s => s.bulgular.filter(b => b.onem === 'yuksek').length).join(' | ') + ' |', '', maliyetNotu(dil, S[0].ortam), '');
   for (const s of S) { o.push(`## ${md(s.kural.ad)}`, '', ...okunus(s.kural, dil, s.ortam).map(x => '- ' + md(x)), ''); for (const b of s.bulgular) { const t = bulguMetni(b, dil); o.push(`- **${md(t.baslik)}**: ${md(t.metin)}`); } o.push(''); }
   return o.join('\n') + '\n';
 }

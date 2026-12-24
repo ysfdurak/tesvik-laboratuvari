@@ -33,6 +33,7 @@ export const ekler = {
   belirtme: w => (unluyleBiter(w) ? 'y' : '') + uyum(w),               // 6'yı, 8'i
   ilgi: w => (unluyleBiter(w) ? 'n' : '') + uyum(w) + 'n',             // Mustafa'nın, Mehmet'in, %15'in
   yonelme: w => (unluyleBiter(w) ? 'y' : '') + genis(uyum(w)),            // Emre'ye, Mehmet'e, Yusuf'a
+  bulunma: w => ('fstkçşhp'.includes(w[w.length - 1]) ? 't' : 'd') + genis(uyum(w)),   // 2026'da, 2027'de, 2030'da, 2025'te
   iyelikYonelme: w => (unluyleBiter(w) ? 's' : '') + uyum(w) + 'n' + genis(uyum(w)), // %20'sine, %30'una
 };
 // "x" + kesme + ek. Sayılar için okunuşa göre, metin için kendisine göre.

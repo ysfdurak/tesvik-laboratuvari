@@ -66,7 +66,7 @@ const yuzde = (dil, x) => dil === 'en' ? bicim(dil, x * 100, 1) + '%' : '%' + bi
 export function okunus(kural, dil = 'tr', ortam = {}) {
   const k = kuralDuzelt(kural), z = bicim(dil, ortam.zorKat || 1.8, 1), tr = dil !== 'en';
   const olc = b => b.olcu === 'zorluk' ? (tr ? ` (zor satır ${z} satır sayılır)` : ` (a hard line counts as ${z})`) : '';
-  const s = [tr ? `Taban ücret ayda ${para(dil, k.taban)}.` : `Base pay ${para(dil, k.taban)} a month.`];
+  const s = [tr ? `Brüt taban ücret ayda ${para(dil, k.taban)}.` : `Gross base pay ${para(dil, k.taban)} a month.`];
   for (const b of k.bloklar) {
     const n = v => bicim(dil, v);
     switch (b.tur) {

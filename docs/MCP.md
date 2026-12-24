@@ -38,15 +38,17 @@ npm test        # isteğe bağlı
 |---|---|---|
 | `sablonlari_listele` | Kural blokları ve parametreleri (aralık, varsayılan), hazır kurallar ve düz okunuşları, çalışan tipleri, ortam varsayılanları | Hayır |
 | `kurali_dene` | Kuralı ekip üzerinde dener: özet, ölçütler (primsizle), açıklar, kişi kişi davranış, denge doğrulaması | Hayır |
+| `varsayim_duyarliligi` | Sonucun davranış varsayımlarına ne kadar bağlı olduğu: aralık ve yönün sağlam olup olmadığı | Hayır |
 | `aciklari_bul` | Açıklar önem sırasıyla; `dene: true` ise her düzeltme uygulanır, önce/sonra ve düzeltilmiş kural (JSON) | Hayır |
 | `kurallari_karsilastir` | 2-4 kural yan yana; en dengeli kural | Hayır |
 | `dokumden_kalibre_et` | İzinli klasördeki CSV/.xlsx dökümden kişi başına hız ve hata; bugünkü kurala göre ayar | Hayır |
 | `rapor_kaydet` | Bir kuralın ya da karşılaştırmanın Markdown raporunu yeni bir `.md` dosyasına yazar | Yalnızca yeni dosya |
 
 Ortak girdiler:
-- `kural`: hazır kural adı (`adet`, `esik`, `ekip`, `siralama`, `hedefli`, `cezali`, `dengeli`, `sabit`) ya da `{ "ad", "taban", "bloklar": [{ "tur": "adet", "oran": 0.3, "esik": 10000, "olcu": "ham" }, …] }`.
+- `kural`: hazır kural adı (`adet`, `esik`, `ekip`, `siralama`, `hedefli`, `cezali`, `dengeli`, `sabit`) ya da `{ "ad", "taban" (brüt ₺/ay), "bloklar": [{ "tur": "adet", "oran": 0.3, "esik": 10000, "olcu": "ham" }, …] }`.
 - `ekip`: `{ "tipler": { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 } }` ya da `{ "dokum": { "dosya": "…/dokum.xlsx", "bugunku_kural": "adet", "takma_ad": true } }`. Verilmezse örnek ekip (20 kişi).
-- `ortam`: `saat`, `zorPay` (0-1), `zorKat`, `isSecimi`, `kaydirma`, `dalga`, `akilcilik`, `eMax`.
+- `ortam`: `saat`, `zorPay` (0-1), `zorKat`, `isSecimi`, `kaydirma`, `dalga`, `akilcilik`, `eMax`, `maliyetKat` (işverenin toplam ödemesi / brüt ücret; verilmezse 1, SGK payı dahil değil).
+- `tabloda_goster` (yalnız `kurali_dene`): kişi tablosundaki satır sayısı. Ekip büyüklüğü değildir; onu `ekip.tipler` belirler. 0.1.3'e kadar adı `kisi_sayisi` idi.
 - `tohum`, `dil` (`tr`/`en`).
 
 ## Örnek sorular

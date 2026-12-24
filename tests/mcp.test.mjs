@@ -25,10 +25,16 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['aciklari_bul', 'dokumden_kalibre_et', 'kurali_dene', 'kurallari_karsilastir', 'rapor_kaydet', 'sablonlari_listele', 'varsayim_duyarliligi']);
     const l = await call('sablonlari_listele', {});
     assert.match(l.text, /\*\*adet\*\*: oran \(0\.3; 0–1000\)/); assert.match(l.text, /\*\*dengeli\*\* \(Dengeli kural\)/); assert.match(l.text, /\*\*bedavaci\*\* \(Bedavacı\)/);
-    const d = await call('kurali_dene', { kural: 'adet', kisi_sayisi: 3 });
+    const d = await call('kurali_dene', { kural: 'adet', tabloda_goster: 3 });
     assert.match(d.text, /Modele göre bu kuralla çıktı %14(,\d)? artıyor/); assert.match(d.text, /Kolay işler kapılıyor/); assert.match(d.text, /Denge doğrulaması: geçti/);
     const ozel = await call('kurali_dene', { kural: { ad: 'Bizim prim', taban: 32000, bloklar: [{ tur: 'esik', esik: 13500, tutar: 2500 }] }, ekip: { tipler: { ortalama: 10, yeni: 2 } }, ortam: { isSecimi: false }, dil: 'en' });
-    assert.match(ozel.text, /## Bizim prim/); assert.match(ozel.text, /Base pay ₺32,000/);
+    assert.match(ozel.text, /## Bizim prim/); assert.match(ozel.text, /Gross base pay ₺32,000/);
+    // TSV-03: kisi_sayisi ekip büyüklüğü sanılıyordu (1 yazınca 20 kişilik ekip hesaplanıp tabloda 1 satır çıkıyordu). Eski ad reddedilir, ekip yolu söylenir
+    const eskiAd = await call('kurali_dene', { kural: 'adet', kisi_sayisi: 5 }); assert.ok(eskiAd.err && /kisi_sayisi.*ekip.*tabloda_goster/s.test(eskiAd.text), eskiAd.text.slice(0, 300));
+    const sema = (await client.listTools()).tools.find(x => x.name === 'kurali_dene').inputSchema.properties.tabloda_goster; assert.match(sema.description, /Ekip büyüklüğü değildir/);
+    const bes = await call('kurali_dene', { kural: 'adet', ekip: { tipler: { ortalama: 5 } } }); assert.match(bes.text, /Ekip: 5 kişi: /); assert.match(bes.text, /\(5\/5\)/);
+    // TSV-02: maliyetin neyi kapsadığı yazar; katsayı verilince işveren tutarı çıkar
+    assert.match(d.text, /işverenin SGK payı dahil değil/); assert.match((await call('kurali_dene', { kural: 'adet', ortam: { maliyetKat: 1.2375 } })).text, /işverene [\d.]+ ₺.*brüt ücret × 1,2375/s);
     const a = await call('aciklari_bul', { kural: 'cezali', dene: true });
     assert.match(a.text, /Hata kesintisi taban ücretten yapılıyor \(yüksek önem\)/); assert.match(a.text, /Düzeltilmiş kural: `\{"ad"/);
     const k = await call('kurallari_karsilastir', { kurallar: ['adet', 'dengeli'] });

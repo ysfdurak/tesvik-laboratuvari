@@ -7,7 +7,7 @@ import { ortamDuzelt, kisiDuzelt, VARSAYILAN_EKIP } from './ekip.js';
 import { SABLON_SIRA, SABLONLAR, sablon } from './sablon.js';
 import { bulguMetni } from './acik.js';
 import { ozetCumle, degisim } from './core.js';
-import { kuralRaporu, karsilastirmaRaporu, kisiCsv, olcutDeger, OLCUT_SIRA, METIN } from './rapor.js';
+import { kuralRaporu, karsilastirmaRaporu, kisiCsv, olcutDeger, OLCUT_SIRA, METIN, maliyetNotu, asgariNotu } from './rapor.js';
 import { sayiAlaniKoru } from './ortak-arayuz.js';
 import { yerelGun } from './ortak-zaman.js';
 
@@ -109,7 +109,8 @@ function cizOkunus() { $('okunus').innerHTML = okunus(aktifKural(), S.lang, S.or
 function cizKural() {
   $('kuralSec').innerHTML = S.kurallar.map((k, i) => `<button type="button" class="chip" aria-pressed="${i === S.aktif}" data-kural="${i}">${harf(i)} · ${esc(k.ad)}</button>`).join('')
     + (S.kurallar.length < SINIR.kural ? `<button type="button" class="chip ekle" id="kuralEkle">${esc(L('k.ekle'))}</button>` : '');
-  $('kAd').value = aktifKural().ad; $('taban').value = aktifKural().taban;
+  $('kAd').value = aktifKural().ad; $('taban').value = aktifKural().taban; $('maliyetKat').value = S.ortam.maliyetKat > 1 ? S.ortam.maliyetKat : '';
+  $('tabanNot').textContent = [L('k.tabanNot'), asgariNotu(S.lang, new Date().getFullYear())].filter(Boolean).join(' ');
   $('sablon').innerHTML = `<option value="">${esc(L('k.sablonSec'))}</option>` + SABLON_SIRA.map(s => `<option value="${s}">${esc(SABLONLAR[s].ad[S.lang])}</option>`).join('');
   $('kuralSil').hidden = S.kurallar.length < 2;
   cizBloklar(); cizOkunus();
@@ -140,6 +141,7 @@ $('p-kural').addEventListener('input', e => {
   const el = e.target, k = aktifKural();
   if (el.id === 'kAd') { k.ad = el.value; const c = document.querySelector(`[data-kural="${S.aktif}"]`); if (c) c.textContent = `${harf(S.aktif)} · ${el.value}`; return; }
   if (el.id === 'taban') { k.taban = el.value === '' ? 0 : +el.value; cizOkunus(); return; }
+  if (el.id === 'maliyetKat') { S.ortam = ortamDuzelt({ ...S.ortam, maliyetKat: el.value === '' ? 1 : +el.value }); return; }
   if (el.dataset.alan && el.type === 'number' && el.value !== '') {
     const b = k.bloklar[+el.dataset.blok], ad = el.dataset.alan, v = +el.value;
     if (el.dataset.basamak != null) b.basamaklar[+el.dataset.basamak][ad] = v; else b[ad] = PCT[b.tur + '.' + ad] ? v / 100 : v;
@@ -160,6 +162,7 @@ function sinirGoster(el, kullanilan) {
 $('p-kural').addEventListener('change', e => {
   const el = e.target, k = aktifKural(); if (el.type !== 'number') return;
   if (el.id === 'taban') { k.taban = kuralDuzelt(k).taban; sinirGoster(el, k.taban); return; }
+  if (el.id === 'maliyetKat') { if (el.value !== '' || el.validity.badInput) sinirGoster(el, S.ortam.maliyetKat); return; }
   if (el.dataset.alan != null && el.dataset.blok != null) {
     const b = k.bloklar[+el.dataset.blok]; if (!b) return;
     const v = el.dataset.basamak != null ? (b.basamaklar[+el.dataset.basamak] || {})[el.dataset.alan] : b[el.dataset.alan];
@@ -306,6 +309,7 @@ function cizSonuc() {
   el.innerHTML = `${eski}<p class="ozet">${esc(ozetCumle(r, S.lang))}</p>
     <p class="muted fs13 m0">${esc(r.kural.ad)} · ${esc(L('s.sure', { n: r.kisiler.length, t: r.sure }))} · <button type="button" class="link" data-git="kural">${esc(L('tab.kural'))}</button> · <button type="button" class="link" data-git="acik">${esc(L('tab.acik'))} (${r.bulgular.length})</button></p>
     <div class="kpi">${kpi}</div>
+    <p class="muted fs13 m0">${esc(maliyetNotu(S.lang, r.ortam))}</p>
     <div class="grafikler">${zorGrafik(r)}${esikGrafik(r)}</div>
     <h2 class="h3">${esc(L('s.kisiler'))}</h2>${kisiTablosu(r)}
     <div class="eylem"><button type="button" class="ikinci" data-indir="rapor">${esc(L('s.rapor'))}</button><button type="button" class="ikinci" data-indir="csv">${esc(L('s.csv'))}</button>
@@ -397,7 +401,7 @@ function cizKars() {
     <div class="tablo kars"><table><thead><tr><th></th><th class="say">${esc(L('c.primsiz'))}</th>${R.map((r, i) => `<th class="say">${harf(i)}<small>${esc(r.kural.ad)}</small></th>`).join('')}</tr></thead><tbody>
     ${OLCUT_SIRA.map(satir).join('')}
     <tr><td>${esc(L('c.yuksek'))}</td><td></td>${R.map(r => { const n = r.bulgular.filter(b => b.onem === 'yuksek').length; return `<td class="say${n === 0 ? ' en' : ''}">${n}</td>`; }).join('')}</tr></tbody></table></div>
-    <p class="not">${esc(L('c.not'))}</p>
+    <p class="not">${esc(L('c.not'))} ${esc(maliyetNotu(S.lang, S.kars.sonuclar[0].ortam))}</p>
     <div class="eylem"><button type="button" class="ikinci" data-indir="kars">${esc(L('c.rapor'))}</button></div>`;
 }
 
@@ -414,7 +418,7 @@ function metinler() {
 // kuralDuzelt ile sınırlandırılır; bozuksa yok sayılır.
 const TASLAK = 'tesvik-taslak';
 function taslakKaydet() {
-  try { localStorage.setItem(TASLAK, JSON.stringify({ surum: SURUM, kurallar: S.kurallar, aktif: S.aktif, tipler: S.ekip.tipler })); } catch { /* depolama kapalı ya da dolu */ }
+  try { localStorage.setItem(TASLAK, JSON.stringify({ surum: SURUM, kurallar: S.kurallar, aktif: S.aktif, tipler: S.ekip.tipler, maliyetKat: S.ortam.maliyetKat })); } catch { /* depolama kapalı ya da dolu */ }
 }
 function taslakOku() {
   try {
@@ -425,6 +429,7 @@ function taslakOku() {
       for (const k of kurallar) for (const sb of Object.values(SABLONLAR)) for (const d of Object.keys(sb.ad)) if (d !== S.lang && k.ad === sb.ad[d]) k.ad = sb.ad[S.lang];
       S.kurallar = kurallar; S.aktif = Math.max(0, Math.min(kurallar.length - 1, Math.floor(+j.aktif || 0)));
     }
+    if (j.maliyetKat != null) S.ortam = ortamDuzelt({ ...S.ortam, maliyetKat: j.maliyetKat });
     if (j.tipler && typeof j.tipler === 'object') for (const x of TIP_SIRA) S.ekip.tipler[x] = Math.max(0, Math.min(SINIR.kisi, Math.round(+j.tipler[x] || 0)));
   } catch { /* bozuk saklı veri: varsayılanla açılır */ }
 }

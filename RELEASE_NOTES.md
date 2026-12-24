@@ -1,6 +1,12 @@
 # Sürüm notları
 
-## Yayınlanmamış · 23 Aralık 2026
+## 0.1.3 · 24 Aralık 2026
+
+- **Ücret brüt.** Taban ücret alanı, kuralın okunuşu ve sonuç cümlesi ücretin brüt olduğunu yazar. Alanın altında yılın brüt asgari ücreti durur (2026: 33.030 ₺, 2027: 42.966 ₺; kaynak ÇSGB).
+- **İşverene maliyet.** İsteğe bağlı "İşveren maliyet katsayısı" alanı: doldurursan maliyet, SGK ve işsizlik işveren paylarıyla hesaplanır ve sonuçta "işverene 1.226 ₺" gibi yazar. Boş bırakırsan sonuç, SGK payının dahil olmadığını söyler. Katsayı tutarları büyütür; çalışan davranışını ve yüzde değişimi etkilemez.
+- **MCP: `kisi_sayisi` artık `tabloda_goster`.** Eski ad ekip büyüklüğü sanılıyordu: 1 yazınca 20 kişilik ekip hesaplanıp tabloda tek satır görünüyordu. Ekip büyüklüğü `ekip.tipler` ile verilir. Eski adı yazan çağrı hata alır ve doğru alanları görür.
+- **Rapordaki sürüm** paketle aynı (0.1.0 yazıyordu).
+- **English.** Pay is now labelled as gross, an optional employer cost factor adds the employer's social security share to the cost, and the MCP parameter `kisi_sayisi` is renamed `tabloda_goster` because it was mistaken for team size.
 
 - **MCP: yanlış yazılan alan reddediliyor.** `hedef: 18000` gibi tanınmayan alan ya da aralık dışı değer sessizce varsayılana dönüyor, sonuç başka bir kuralla hesaplanıyordu. Artık hata gelir ve geçerli alanları yazar.
 - **Hesabın hangi ekiple yapıldığı yazıyor:** ekip verilmediyse "20 kişi (örnek ekip)" satırı çıkar.
