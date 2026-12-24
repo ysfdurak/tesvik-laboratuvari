@@ -2,7 +2,7 @@
 
 Bir prim ya da teşvik kuralını **uygulamadan önce** dene. Kuralını bloklarla kur, ekibini tanımla ya da haftalık dökümünü yükle. Simülasyondaki çalışanlar kurala kendi çıkarlarına göre tepki verir: kolay işi kapar, eşikte durur, ekip priminde geri durur, hedef yükselmesin diye yavaşlar, hatayı gizler. Araç, kuralın nerede delindiğini, kime yük bindiğini ve neye mal olduğunu sayılarla gösterir; her açık için bir düzeltme önerir ve önerinin etkisini ölçer.
 
-**Canlı:** https://tesvik.ysfdurak.com **[alan adı bağlanınca]**
+**Canlı:** https://tesvik.ysfdurak.com
 
 ![Sonuç ekranı: satır başı prim, zor işin kime bindiği ve eşik grafiği](docs/ekran-sonuc.png)
 
@@ -13,11 +13,12 @@ Kimin için: prim sistemi tasarlayan ya da değiştirmek isteyen operasyon müd�
 - **Kural blokları:** adet primi, eşik primi, kademeli prim, ekip primi (eşit ya da katkıya göre), sıralama primi, kalite kapısı, hata kesintisi (primden ya da ücretten), tavan, hedef yükseltme, denetim. Sayım satır ya da zorluğa göre ağırlıklı. Kural, sağda düz Türkçe okunur.
 - **Ekip:** beş çalışan tipi (Hızlı, Titiz, Ortalama, Bedavacı, Yeni başlayan) ya da kendi dökümün (kişi, satır, saat; isteğe bağlı dönem, hata, zor iş payı). Döküm yüklenince her kişinin hızı ve hata oranı çıkarılır, model bugünkü kurala göre bugünkü davranışı tutturacak biçimde ayarlanır.
 - **Denge:** her kişi, diğerlerinin davranışı sabitken kendisi için en iyi davranışı seçer (efor, özen, kolay iş seçme, yardım, hata gizleme, iş kaydırma); kimse tek başına değiştirmek istemeyene kadar hesap tekrarlanır (Nash dengesi). Sonuç her denemede doğrulanır.
+- **Ücret ve maliyet:** ücretler brüttür. İşveren maliyet katsayısını yazarsan maliyet SGK ve işsizlik işveren paylarıyla hesaplanır; yazmazsan sonuç bunun dahil olmadığını söyler.
 - **Sonuç:** tek cümlelik özet, ölçütler (primsizle karşılaştırmalı, aylar arası aralıkla), "zor iş kimde?" ve "eşiğe göre nerede duruyorlar?" grafikleri, kişi kişi kim ne yapıyor ve neden.
 - **Açıklar:** kolay iş kapma, eşikte durma, eşikten vazgeçme, bedavacılık, hedef yükselmesin diye yavaşlama, hata gizleme, özensizlik, yardımın azalması, tavan duvarı, sıralama priminin yan etkileri, tempo tavanı (İSG), maliyet verimsizliği ve İş Kanunu md. 38 uyarısı. Her biri için "Öneriyi dene": düzeltme uygulanır, önce/sonra karşılaştırılır.
 - **Karşılaştır:** en çok dört kural aynı ekip üzerinde yan yana; en dengeli kural ve gerekçesi.
 - **Dışa aktarım:** Markdown rapor, kişi tablosu (CSV, Türkçe Excel biçimi), tarif dosyası (JSON; kurallar, ekip, ortam).
-- **Gizlilik:** hesap tarayıcıda yapılır; yüklenen döküm cihazdan çıkmaz ve saklanmaz; kurulan kurallar ve tip sayıları yenilemede kaybolmasın diye bu tarayıcıda (localStorage) saklanır; ölçüm ve çerez yok. Döküm yüklenirken adlar varsayılan olarak takma adla (Kişi 01, 02…) değiştirilir.
+- **Gizlilik:** hesap tarayıcıda yapılır; yüklenen döküm cihazdan çıkmaz ve saklanmaz; kurulan kurallar, maliyet katsayısı ve tip sayıları yenilemede kaybolmasın diye bu tarayıcıda (localStorage) saklanır; ölçüm ve çerez yok. Döküm yüklenirken adlar varsayılan olarak takma adla (Kişi 01, 02…) değiştirilir.
 
 Bu sade bir modeldir: insanlar her zaman en iyi tepkiyi vermez (bunun için bir "akılcılık" ayarı var), davranış eğilimleri veriden değil tip varsayılanlarından gelir. Hukuk notları bilgi amaçlıdır, hukuki görüş değildir.
 
@@ -34,20 +35,20 @@ web/                 statik site (Cloudflare Workers ile yayınlanır)
   js/core.js         dene, karşılaştır, öneriyi dene, tek cümlelik özet
   js/rapor.js        Markdown rapor, CSV
   js/worker.js       hesap Web Worker'da (sayfa donmaz)
-mcp/server.mjs       aynı çekirdek üzerinde yerel MCP sunucusu (6 araç)
+mcp/server.mjs       aynı çekirdek üzerinde yerel MCP sunucusu (7 araç)
 tests/               çekirdek (kuram sonuçları, denge, kalibrasyon) ve MCP testleri
-docs/                MCP kurulumu, proje rehberi
+docs/                MCP kurulumu, proje dokümanı (PROJE.md)
 ```
 
 ## Geliştirme
 
 ```bash
 cd mcp && npm install
-npm test             # 18 test: kuramın bilinen sonuçları, Nash doğrulaması, kalibrasyon, CSV, MCP
+npm test             # kuramın bilinen sonuçları, Nash doğrulaması, kalibrasyon, CSV, MCP
 npm run web          # http://localhost:8080
 ```
 
-Ekran testleri (16 denetim: aynı sayı, dil, geçersiz değer, taslak, rastgele işler, telefon düzeni, CSV; Playwright ister):
+Ekran testleri (aynı sayı, dil, geçersiz değer, taslak, rastgele işler, telefon düzeni, CSV; Playwright ister):
 
 ```bash
 node tools/serve.mjs 8097 &

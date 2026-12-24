@@ -2,7 +2,11 @@
 // Dönem bir aydır. Ölçü birimi "satır" (toplama satırı); başka işte adet, çağrı, sipariş diye okunabilir.
 // Her varsayılanın gerekçesi yanında yazılı; arayüz ve veri sözlüğü bu tabloları gösterir.
 
-export const SURUM = '0.1.0';
+export const SURUM = '0.1.3';
+
+// Aylık brüt asgari ücret (₺). Kaynak: Çalışma ve Sosyal Güvenlik Bakanlığı "Asgari Ücret 2026" ve "Asgari Ücret 2027" cetvelleri
+// (24 Aralık 2026'da bakıldı). Yalnız taban ücret alanının altındaki notta gösterilir, hesaba girmez.
+export const ASGARI_BRUT = { 2026: 33030, 2027: 42966 };
 
 // Özen düzeyi: 0 özensiz (hızlı ama hatalı), 1 normal, 2 özenli. Hız ve hata çarpanları.
 export const OZEN = [
@@ -28,10 +32,11 @@ export const ORTAM = {
   dalga: 0.06,        // kişinin aylık çıktısındaki rastgele dalgalanma (standart sapma, oran)
   akilcilik: 0.85,    // 1: herkes tam en iyi tepkiyi verir; düşükse alışkanlıktan zor ayrılır
   iskonto: 0.9,       // hedef yükseltmede gelecek ayın bugünkü ağırlığı
+  maliyetKat: 1,      // işverene maliyet = brüt ücret × bu katsayı (SGK ve işsizlik işveren payı); 1: yalnız brüt. Kullanıcı doldurur
   eMin: 0.7, eMax: 1.3, // efor sınırları: kişi ortalamasının en çok %30 altı/üstü (tempo tavanı)
 };
 export const ORTAM_ARALIK = {
-  saat: [40, 260], zorPay: [0, 0.9], zorKat: [1, 4], dalga: [0, 0.3], akilcilik: [0.2, 1], iskonto: [0, 0.99], eMin: [0.5, 1], eMax: [1, 1.6],
+  saat: [40, 260], zorPay: [0, 0.9], zorKat: [1, 4], dalga: [0, 0.3], akilcilik: [0.2, 1], iskonto: [0, 0.99], maliyetKat: [1, 3], eMin: [0.5, 1], eMax: [1, 1.6],
 };
 
 // Çalışan tipleri. v: normal eforda kolay satır/saat; k: normal özende binde hata;

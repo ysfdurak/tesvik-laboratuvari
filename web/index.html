@@ -42,7 +42,10 @@
           <label><span data-i18n="k.ad">Kural adı</span><input id="kAd" maxlength="60" autocomplete="off"></label>
           <label><span data-i18n="k.sablon">Şablondan başla</span><select id="sablon"></select></label>
         </div>
-        <label class="dar"><span data-i18n="k.taban">Taban ücret (₺/ay)</span><input id="taban" type="number" min="0" step="500" inputmode="numeric"></label>
+        <div class="iki">
+          <label><span data-i18n="k.taban">Brüt taban ücret (₺/ay)</span><input id="taban" type="number" min="0" step="500" inputmode="numeric" aria-describedby="tabanNot"><small class="muted" id="tabanNot"></small></label>
+          <label><span data-i18n="k.kat">İşveren maliyet katsayısı (isteğe bağlı)</span><input id="maliyetKat" type="number" min="1" max="3" step="0.0001" inputmode="decimal" aria-describedby="katNot"><small class="muted" id="katNot" data-i18n="k.katNot"></small></label>
+        </div>
         <h2 class="h3" data-i18n="k.bloklar">Kural blokları</h2>
         <div id="bloklar" class="bloklar"></div>
         <div class="blokEkle"><select id="blokTur" aria-label="Blok türü" data-i18n-attr="aria-label:k.blokTur"></select><button type="button" id="blokEkle" class="ikinci" data-i18n="k.blokEkle">Blok ekle</button></div>

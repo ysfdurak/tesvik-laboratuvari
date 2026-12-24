@@ -14,7 +14,7 @@ import { okunus, kuralDuzelt } from '../web/js/kural.js';
 import { SABLONLAR, SABLON_SIRA, sablon } from '../web/js/sablon.js';
 import { calistir, karsilastir, dene, ozetCumle, degisim, duyarlilik } from '../web/js/core.js';
 import { bulguMetni } from '../web/js/acik.js';
-import { kuralRaporu, karsilastirmaRaporu, olcutDeger, OLCUT_SIRA, METIN } from '../web/js/rapor.js';
+import { kuralRaporu, karsilastirmaRaporu, olcutDeger, OLCUT_SIRA, METIN, maliyetNotu } from '../web/js/rapor.js';
 import { readWorkbook } from '../web/js/read.js';
 import { dokumOku, kalibreEt } from '../web/js/kalibre.js';
 import { yerelGun } from '../web/js/ortak-zaman.js';
@@ -55,7 +55,7 @@ const BLOK = z.discriminatedUnion('tur', BLOK_SIRA.map(tur => {
   return kapali(s, tur);
 }));
 const KURAL = z.union([z.enum(SABLON_SIRA), kapali({ ad: z.string().max(60).optional(), taban: z.number().min(0).max(1e7).optional(), bloklar: z.array(BLOK).max(SINIR.blok) }, 'kural')])
-  .describe('Hazır kural adı (sablonlari_listele) ya da { ad, taban (₺/ay), bloklar: [{ tur, ...parametreler }] }');
+  .describe('Hazır kural adı (sablonlari_listele) ya da { ad, taban (brüt ₺/ay), bloklar: [{ tur, ...parametreler }] }');
 const EKIP = kapali({
   tipler: kapali(Object.fromEntries(TIP_SIRA.map(t => [t, z.number().int().min(0).max(SINIR.kisi).optional()])), 'tipler').optional().describe('Tip başına kişi sayısı, ör. { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 }'),
   dokum: kapali({ dosya: z.string().describe('İzinli klasördeki CSV ya da .xlsx (kişi, satır, saat; isteğe bağlı dönem, hata, zor iş payı)'), bugunku_kural: KURAL.optional().describe('Döküm toplanırken geçerli kural; yoksa primsiz'), takma_ad: z.boolean().optional() }, 'dokum').optional(),
@@ -64,6 +64,7 @@ const aralik = k => z.number().min(ORTAM_ARALIK[k][0]).max(ORTAM_ARALIK[k][1]).o
 const ORTAM_S = kapali({
   saat: aralik('saat'), zorPay: aralik('zorPay').describe('Zor satır payı 0-0,9'), zorKat: aralik('zorKat'), isSecimi: z.boolean().optional().describe('Çalışan işi havuzdan seçebiliyor mu'),
   kaydirma: z.boolean().optional(), dalga: aralik('dalga'), akilcilik: aralik('akilcilik'), eMax: aralik('eMax'),
+  maliyetKat: aralik('maliyetKat').describe('İşveren maliyet katsayısı: işverenin toplam ödemesi / brüt ücret (SGK ve işsizlik payı). Verilmezse 1, maliyet yalnız brüt ücrettir. Oranı kullanıcı söyler, tahmin etme'),
 }, 'ortam').optional().describe('Çalışma ortamı (sablonlari_listele varsayılanları gösterir)');
 const DIL = z.enum(['tr', 'en']).optional();
 
@@ -112,6 +113,7 @@ function sonucMetni(r, dil, kisiSayisi = 12) {
   o.push(`## ${r.kural.ad}`, '', ozetCumle(r, dil), '', ...okunus(r.kural, dil, r.ortam).map(s => '- ' + s), '');
   o.push(`| ${T.olcut} | ${T.deger} | ${T.primsiz} |`, '|---|---:|---:|');
   for (const k of OLCUT_SIRA) o.push(`| ${T.k[k]} | ${olcutDeger(dil, k, M[k])} | ${olcutDeger(dil, k, B[k])} |`);
+  o.push('', maliyetNotu(dil, r.ortam));
   o.push('', `### ${T.acik}`);
   if (!r.bulgular.length) o.push(T.yok);
   r.bulgular.forEach((b, i) => { const m = bulguMetni(b, dil); o.push(`${i + 1}. [${T.onem[b.onem]}] **${m.baslik}**: ${m.metin}${m.oneri ? ` → ${m.oneri}` : ''}${b.yama ? (dil === 'en' ? ' (fix can be tested: aciklari_bul with dene=true)' : ' (düzeltme denenebilir: aciklari_bul, dene=true)') : ''}`); });
@@ -148,12 +150,12 @@ server.registerTool('sablonlari_listele', {
 server.registerTool('kurali_dene', {
   title: 'Kuralı dene',
   description: 'Bir prim kuralını ekip üzerinde dener: tek cümlelik özet, ölçütler (primsizle karşılaştırmalı), açıklar, kişi kişi davranış ve denge doğrulaması.',
-  inputSchema: girdi({ kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), kisi_sayisi: z.number().int().min(0).max(SINIR.kisi).optional().describe('Kişi tablosunda gösterilecek satır (varsayılan 12)'), dil: DIL }),
+  inputSchema: girdi({ kural: KURAL, ekip: EKIP, ortam: ORTAM_S, tohum: z.number().int().min(1).optional(), tabloda_goster: z.number().int().min(0).max(SINIR.kisi).optional().describe('Yalnız kişi tablosunda kaç satır gösterileceği (varsayılan 12). Ekip büyüklüğü değildir: 5 kişilik ekip için ekip.tipler ver, ör. { "ortalama": 5 }'), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
   const r = calistir({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum, dogrulama: true });
-  return text(kalibreMetni(e.kalibre, dil) + ekipSatiri(a.ekip, r.S, dil) + sonucMetni(r, dil, a.kisi_sayisi ?? 12));
+  return text(kalibreMetni(e.kalibre, dil) + ekipSatiri(a.ekip, r.S, dil) + sonucMetni(r, dil, a.tabloda_goster ?? 12));
 });
 
 server.registerTool('varsayim_duyarliligi', {

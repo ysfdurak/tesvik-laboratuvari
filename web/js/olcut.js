@@ -77,7 +77,7 @@ export function olc(D, { gerceklesmeSayisi = 20, tohum = 1 } = {}) {
   });
   const M = {
     n, cikti: W, satir: L, hataGercek: L ? E / L * 1000 : 0, hataSayilan: L ? S / L * 1000 : 0, gizliPay: E ? top(k => k.gizli) / E : 0,
-    ucretToplam: U, primToplam: PR, primKisi: PR / n, birimMaliyet: W ? U / W : 0, gini: gini(K.map(k => k.ucret)),
+    ucretToplam: U, primToplam: PR, primKisi: PR / n, birimMaliyet: W ? U * ortam.maliyetKat / W : 0, gini: gini(K.map(k => k.ucret)),
     zorYogunluk: fler.slice(0, q5).reduce((t, x) => t + x, 0) / q5, zorEnCok: K.map((k, i) => [k.f, i]).sort((a, b) => b[0] - a[0]).slice(0, q5).map(([f, i]) => ({ ad: K[i].ad, f })),
     yardim: top(k => k.yardim), emekUyum: spearman(K.map(k => k.W + k.yardimIs), K.map(k => k.ucret)), eforOrt: top(k => k.x.e) / n,
     kesintiKisi: K.filter(k => k.kesinti > 0.5).length, kesintiEnCok: Math.max(0, ...K.map(k => k.kesinti)),
@@ -88,7 +88,7 @@ export function olc(D, { gerceklesmeSayisi = 20, tohum = 1 } = {}) {
   for (let s = 1; s <= gerceklesmeSayisi; s++) {
     const g = gerceklesme(D, tohum * 1000 + s);
     const Lg = g.R.reduce((t, r) => t + r.L, 0), Wg = g.R.reduce((t, r) => t + r.W + r.yardim, 0), Ug = g.ucret.reduce((t, u) => t + u.toplam, 0);
-    ay.push({ cikti: Wg, primKisi: g.ucret.reduce((t, u) => t + u.prim, 0) / n, birimMaliyet: Wg ? Ug / Wg : 0,
+    ay.push({ cikti: Wg, primKisi: g.ucret.reduce((t, u) => t + u.prim, 0) / n, birimMaliyet: Wg ? Ug * ortam.maliyetKat / Wg : 0,
       hataGercek: Lg ? g.R.reduce((t, r) => t + r.E, 0) / Lg * 1000 : 0, hataSayilan: Lg ? g.R.reduce((t, r) => t + r.sayilan, 0) / Lg * 1000 : 0, gini: gini(g.ucret.map(u => u.toplam)) });
   }
   const aralik = {};

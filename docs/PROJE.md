@@ -1,6 +1,8 @@
-# Teşvik Laboratuvarı · Proje rehberi
+# Teşvik Laboratuvarı · Proje dokümanı
 
-Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için yazıldı. Kod okumadan da takip edilebilir; formüller ve kod parçaları "içeride gerçekte ne oluyor" sorusunu yanıtlamak için var. Ortak altyapı (GitHub, Cloudflare, lisans, güvenlik temeli) için ysfdurak.com deposundaki belgelere bak.
+Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için yazıldı. Kod okumadan da takip edilebilir; formüller ve kod parçaları "içeride gerçekte ne oluyor" sorusunu yanıtlamak için var. Kod değişince belge de aynı değişiklikte güncellenir. Ortak altyapı (GitHub, Cloudflare, lisans, güvenlik temeli) için ysfdurak.com deposundaki belgelere bak.
+
+**Nasıl okunur:** 15 dakikan varsa 1, 2 ve 10. Bir saatin varsa 3, 4.1, 4.6 ve 8'i ekle. 4.2–4.5 (matematik) derin okuma içindir; formülleri ezberlemen gerekmez, ne işe yaradığını anlatabilmen yeter.
 
 ## 1. Bir bakışta
 
@@ -8,9 +10,10 @@ Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için 
 |---|---|
 | Ne | Prim ve teşvik kuralını uygulamadan önce deneyen tarayıcı aracı + yerel MCP sunucusu. Simüle çalışanlar kurala kendi çıkarlarına göre tepki verir; sonuç Nash dengesinde ölçülür |
 | Kimin için | Prim sistemi tasarlayan operasyon müdürü, İK / ücret uzmanı, ekip lideri |
-| Canlı | tesvik.ysfdurak.com **[depo ve alan adı açılınca]** |
-| Depo | ysfdurak/tesvik-laboratuvari **[açılacak]** |
-| Durum | 0.1.0, yayından önce; 1. aşama projesi (sunucu, API, hesap yok) |
+| Canlı | https://tesvik.ysfdurak.com |
+| Depo | github.com/ysfdurak/tesvik-laboratuvari · PolyForm Shield 1.0.0 |
+| Durum | 0.1.3 (24 Aralık 2026); güncel durum `DURUM.md`'de. Sunucu, API ve hesap yok |
+| Kapsam | 10 kural bloğu, 8 hazır kural, 5 çalışan tipi, 16 açık türü, 7 MCP aracı |
 | Bağlantılar | Proje havuzundaki "oyun kuramı" fikrinin gerçek bir araç olarak karşılığı; "eşitsiz tempo, yük hep aynı kişilere biniyor" derdine doğrudan oturur. Örnek ekip Yıldız Ev & Yaşam toplama ekibi |
 
 ![Sonuç ekranı](ekran-sonuc.png)
@@ -34,9 +37,24 @@ Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için 
 | Akılcılık = alışkanlıktan ayrılma maliyeti | İnsanlar tam akılcı değil. Ayarı düşürmek alışkanlıktan ayrılmayı pahalılaştırır; denge yine **gerçek** bir dengedir, doğrulama geçer | Sonucu alışkanlıkla karıştırmak (dengeyi bozar) |
 | Davranış eğilimleri tipten, hız ve hata dökümden | Dökümde efor, dürüstlük, yardım eğilimi görünmez; görünmeyeni veri gibi sunmamak | Her şeyi veriden "tahmin etmiş gibi" yapmak |
 | Açık bulucu + yama + "Öneriyi dene" | Yöneticinin istediği teşhis değil, ne yapacağı ve sonucunun ne olacağı | Yalnız teşhis listesi |
+| Ücretler brüt; işveren maliyeti kullanıcının yazdığı katsayıyla (0.1.3) | İK uzmanı ilk bakışta "bu brüt mü?" diye takılıyordu. Oran sektöre ve indirime göre değişir; araç tahmin etmez, girilmediyse dahil olmadığını yazar | SGK oranını koda gömmek: teşvikler yıldan yıla değişir, eskiyen oran yanlış rakam üretir |
 | Hukuk notları (md. 38) | Prim tasarımında en sık yapılan hata "hatayı ücretten kesmek". Gerekçesi kaynaklı, "hukuki görüş değildir" uyarılı | Sessiz geçmek |
 
 ## 3. Mimari ve veri akışı
+
+```mermaid
+flowchart LR
+  K[Kural<br/>bloklar, brüt taban] --> D[denge.js<br/>herkes kendine en iyisini seçer]
+  E[Ekip<br/>tipler ya da döküm] --> D
+  O[Ortam<br/>zor iş payı, maliyet katsayısı] --> D
+  D --> OL[olcut.js<br/>çıktı, prim, maliyet, zor iş]
+  D --> P[Aynı ekip, primsiz<br/>karşılaştırma tabanı]
+  OL --> A[acik.js<br/>açıklar ve öneriler]
+  P --> A
+  A --> S[Tek cümlelik sonuç<br/>web, rapor, MCP]
+```
+
+Ayrıntılı hâli:
 
 ```
 kural (bloklar) ──► kural.js: kuralDuzelt → derle (eşikler, kapılar, ana eşik)
@@ -54,6 +72,21 @@ denge.js: alışkanlıktan başla → sırayla her kişi için en iyi tepki → 
 ```
 
 Web'de bu zincir `worker.js` içinde çalışır; arayüz (`app.js`) yalnız sonucu çizer. MCP'de `server.mjs` aynı modülleri içe aktarır. **Tek çekirdek, iki kapı.**
+
+### Veri modeli
+
+Veritabanı yoktur. Her deneme dört girdiden tek bir sonuç nesnesi üretir:
+
+| Parça | İçinde ne var | Örnek |
+|---|---|---|
+| `kural` | Ad, brüt taban, en çok 12 blok | 30.000 ₺ taban, 10.000 satırın üstünde satır başı 0,30 ₺ |
+| `kisiler` | Her kişinin hızı, hatası ve eğilimleri; hangisi dökümden, hangisi tipten | Mustafa, Titiz, saatte 78 kolay satır |
+| `ortam` | Ay saati, zor iş payı, iş seçimi, akılcılık, işveren maliyet katsayısı | zor iş %30, katsayı 1 |
+| `S.M`, `S.K` | Ekibin ölçütleri ve kişi kişi sonuç (kuralla) | çıktı, prim, zor iş yükü, neden kodları |
+| `B.M` | Aynı ekibin primsiz sonucu | bütün yüzdeler buna göre |
+| `bulgular` | Açıklar, önemi ve deneyebileceğin düzeltme | "Kolay işler kapılıyor" |
+
+Tarayıcıda kurallar, maliyet katsayısı ve tip sayıları saklanır. Döküm saklanmaz: kişi verisidir.
 
 ## 4. İçeride gerçekte ne oluyor
 
@@ -107,6 +140,28 @@ Herkes alışkanlığından başlar. Tohumlu bir sırayla her kişi için en iyi
 
 Sonuç: primsiz dökümde etkin hız ortalama %1,7, hata oranı %6,2 sapmayla geri bulunuyor (26 hafta, test). Bugünkü kural prim içeriyorsa model bugünkü davranışı tutturur, ama **hız ile teşvike duyarlılık birbirinden tam ayrılamaz**: yanlış tip atanan kişide parametre sapması büyür. Bu yüzden arayüz tipi değiştirmeye izin verir ve bunu açıkça yazar.
 
+### 4.6 Maliyet neyi kapsıyor? (0.1.3)
+
+**Neden var:** "İş birimi başına maliyet %9 düşüyor" cümlesini okuyan İK uzmanı önce ücretin net mi brüt mü olduğunu, sonra SGK payının içinde olup olmadığını sorar. İkisi de yazmıyordu.
+
+**Kavram:** Çalışanın brüt ücretinin üstüne işveren kendi SGK ve işsizlik payını öder. Bakanlığın 2026 cetvelinde brüt 33.030 ₺ asgari ücretin işverene maliyeti indirimsiz 40.874,63 ₺: brütün 1,2375 katı. İndirim alan işyerinde daha düşüktür.
+
+**İçeride ne oluyor** (`olcut.js`):
+
+```js
+birimMaliyet: W ? U * ortam.maliyetKat / W : 0,
+```
+
+`U` ekibin toplam brüt ücreti, `W` yapılan iş, `maliyetKat` kullanıcının yazdığı katsayı (boşsa 1). Aynı çarpan primsiz ayda da kullanılır.
+
+**Karar ve sonucu:** Katsayı iki tarafı da çarptığı için **yüzde değişim aynı kalır**; yalnız tutarlar büyür. Denetim "maliyet %9 düşüyor cümlesi iyimser" demişti; sabit katsayıyla yüzde değişmediği testle görüldü. Gerçekte fark, prim SGK tavanını aşınca ya da destek yalnız asgari ücrete verilince doğar; bu ayrıntı modellenmez.
+
+**Yanlış / doğru:** Oranı koda gömmek kolaydı ama imalat indirimi gibi kurallar yıldan yıla değişir. Kullanıcı kendi oranını yazar.
+
+**Kendin dene:** Kural sekmesinde katsayıya 1,2375 yaz, "Kuralı dene"ye bas. Prim cümlesinin yanında işverene düşen tutar çıkar.
+
+> **Örnek taban neden 30.000 ₺?** Hazır kuralların eşikleri ve tutarları bu tabana göre ayarlandı. 2026 brüt asgari ücretinin (33.030 ₺) altında olduğu alanın altında yazar. Tabanı yükseltince aynı 0,30 ₺ prim ücrete göre küçülür ve etkisi azalır: çıktı artışı 30.000 ₺'de %14,4, 38.000 ₺'de %10,8, 43.000 ₺'de %9,1 (24 Aralık 2026, örnek ekip). **Şöyle daha iyi olur:** örnek taban ve prim tutarları birlikte güncellensin; bu ürün kararıdır.
+
 ## 5. Kod turu
 
 | Dosya | Ne yapar | Dikkat |
@@ -115,11 +170,11 @@ Sonuç: primsiz dökümde etkin hız ortalama %1,7, hata oranı %6,2 sapmayla ge
 | `kural.js` | Doğrulama, okunuş, derleme | Dışarıdan gelen her kural önce `kuralDuzelt`ten geçer |
 | `denge.js` | Üretim, zor iş dağılımı, kapalı biçimli beklenti, fayda, en iyi tepki, denge, doğrulama, rastgele ay | `gerceklesme` kuralları yaklaşımsız uygular: kapalı biçimin sağlamasıdır |
 | `olcut.js` | Kişi kişi değerler ve neden kodları, Gini, Spearman, aralıklar | Neden kodları açık bulucunun ve tablonun ortak dili |
-| `acik.js` | 15 bulgu, yamalar, TR/EN metinler | Yama prim bütçesini kabaca korur (ör. zorluğa geçişte eşik ve oran ortalama ağırlıkla ölçeklenir) |
+| `acik.js` | 16 açık türü, yamalar, TR/EN metinler | Yama prim bütçesini kabaca korur (ör. zorluğa geçişte eşik ve oran ortalama ağırlıkla ölçeklenir) |
 | `tr.js` | Türkçe ekler (%40'ı, %50'si, Mustafa'nın, Emre'ye) | Sayının okunuşunun son sözcüğüne göre |
 | `kalibre.js` | Döküm okuma ve sabit nokta | Davranış eğilimleri tipten gelir ve öyle işaretlenir |
 | `app.js` | Sekmeler, blok düzenleyici, grafikler, açıklar, karşılaştırma | CSP satır içi stile izin vermez: genişlikler sınıflarla (`d0`…`d10`) |
-| `mcp/server.mjs` | 6 araç, izinli klasör, yalnız yeni `.md` | Döküm kalibrasyonu dosya + değişiklik zamanına göre önbellekte |
+| `mcp/server.mjs` | 7 araç, izinli klasör, yalnız yeni `.md` | Döküm kalibrasyonu dosya + değişiklik zamanına göre önbellekte |
 
 ## 6. Sunucu ve yayın
 
@@ -127,7 +182,7 @@ Sunucu yok. `wrangler.jsonc` ile `web/` klasörü Cloudflare Workers statik varl
 
 ## 7. Testler
 
-`cd mcp && npm test` → 15 test, birkaç saniye (Nash doğrulaması ve 300 rastgele ay dahil).
+`cd mcp && npm test` → 29 test, 5 dosya (Nash doğrulaması ve 300 rastgele ay dahil). CI ayrıca üç tarayıcı testi koşar: ortak ekran testi (20 denetim), taslağın kalıcılığı, açılış kayması.
 
 | Test | Ne kanıtlar |
 |---|---|
@@ -140,6 +195,8 @@ Sunucu yok. `wrangler.jsonc` ile `web/` klasörü Cloudflare Workers statik varl
 | Tekrar üretilebilirlik | Aynı girdi aynı JSON; farklı tohum farklı ekip |
 | Akılcılık | (elle) 0,5 ve 0,3'te satır başı ve eşik primleri yakınsar ve doğrulanır; sıralama primi yakınsar ama kesin denge doğrulanamaz ve bulgu çıkar |
 | Kalibrasyon | Primsiz dökümde etkin hız ve hata ±%10; primli dökümde bugünkü davranış ±%2; boş ve eksik sütunlu döküm hata verir |
+| Ücret ve maliyet (`ucret.test.mjs`) | Brüt etiketi her yerde; katsayı tutarı büyütür, davranışı ve yüzdeyi değiştirmez; asgari ücret notu eski yılı yazmaz; rapordaki sürüm paketle aynı |
+| MCP adları | `kisi_sayisi` reddedilir ve doğru alanlar söylenir; 5 kişilik ekip `ekip.tipler` ile gerçekten 5 kişi hesaplanır |
 | Hukuk | Ücretten kesinti md. 38 bulgusu (yüksek), sınır 2 gündelik; düzeltmeden sonra kesinti yok |
 | Düzeltmeler | Zorluk ağırlığı zor iş yükünü düşürür ve bütçeyi korur; hedefi kaldırmak eforu artırır; denetim gizlemeyi azaltır |
 | Kural doğrulama, Türkçe ekler, rapor/CSV güvenliği, hız (60 kişi × 4 kural < 3 sn), MCP korumaları | |
@@ -158,6 +215,36 @@ Elle (bu oturumda): 1350, 390 px ve koyu tema; öneriyi dene → kurala uygula; 
 
 **Burada bir test daha yapalım:** Gerçek bir haftalık dökümle (takma adlı) dene: sütun adları bizim tanıdıklarımızdan farklıysa okuyucu bulamayabilir. Hangi adla geldiğini söylersen listeye eklerim.
 
+### Ölçülmüş sayılar
+
+| Ne | Sonuç |
+|---|---|
+| Örnek ekip, satır başı prim | Çıktı %14,4 artıyor, kişi başı brüt prim 1.209 ₺, iş birimi maliyeti %9 düşüyor; zor iş yükü %61 (ekip geneli %30) |
+| Prim etkisi, yayımlanmış ölçüyle | 0,30 ₺ prim yaklaşık %15, 0,50 ₺ yaklaşık %29; Lazear %20–36 (bölüm 4.3) |
+| Kapalı formül ile 300 rastgele ay | %0,5 içinde aynı |
+| Dökümden kalibrasyon | Hızda ortalama %1,7, hatada %6,2 sapma |
+| Telefonda açılış (yavaş ağ benzetimi, 24 Aralık 2026) | Kayma 0,014; ilk içerik 1,1–1,4 sn |
+
+### Şunu değiştirmek istersem
+
+| İstek | Dokunulacak yer (sırayla) |
+|---|---|
+| Çalışan tipinin huyu | `model.js` → `TIPLER`; gerekçesini yanına yaz |
+| Yeni kural bloğu | `model.js` → `BLOKLAR`, `kural.js` (okunuş), `denge.js` (hem beklenti hem rastgele ay), `i18n.js`, test |
+| Yeni açık | `acik.js`: koşul, metin (iki dilde), varsa yama |
+| Yeni yılın asgari ücreti | `model.js` → `ASGARI_BRUT` ve `tests/ucret.test.mjs`; kaynak ÇSGB cetveli |
+| Yeni sürüm | `model.js` → `SURUM`, `mcp/` package dosyaları, `DURUM.md`, `RELEASE_NOTES.md` |
+
+### Sorun giderme
+
+| Belirti | Olası neden | Ne yap |
+|---|---|---|
+| "Kesin denge doğrulanamadı" | Sıralama primi ve düşük akılcılık | Sonucu eğilim olarak oku; tek rakam gibi sunma |
+| Döküm okunmuyor | Sütun adları tanınmadı | Kişi, satır ve saat sütunlarını bu adlarla yaz |
+| Prim etkisiz çıkıyor | Tutar tabana göre küçük kaldı | Tabanı değiştirdiysen prim tutarını da artır |
+| Yenileyince döküm gitti | Bilerek saklanmıyor | Dosyayı yeniden seç; kurallar duruyor |
+| MCP "tanınmayan alan" | Alan adı yanlış ya da eski (`kisi_sayisi`) | İletideki geçerli alanları kullan |
+
 ## 8. Kullanıcı gözüyle
 
 | Rol | Bulgu | Karar |
@@ -168,6 +255,8 @@ Elle (bu oturumda): 1350, 390 px ve koyu tema; öneriyi dene → kurala uygula; 
 | Günlük kullanıcı | "Şu satırdan sonra (ay)" etiketi anlaşılmıyordu | "Prim başlangıcı (satır/ay)" |
 | Alan uzmanı (depo şefi) | "Eşiğin hemen üstü" %4 sayılıyordu; ama ay dalgalanırken insanlar eşiği kaçırmamak için pay bırakır, kümelenme bulunamıyordu | Pencere `3σ + %1` (dalgalanmaya göre); metinde "eşiği kaçırmamak için bırakılan pay" diye açıklanır |
 | Alan uzmanı | Kolay iş seçimi ancak iş havuzdan alınıyorsa olur | Ortamda "çalışan işi havuzdan seçebiliyor" ayarı; kapatınca bu açık kaybolur (test) |
+| İK uzmanı (24 Aralık 2026) | Taban brüt mü net mi, SGK payı içinde mi? | "Brüt" etiketi, isteğe bağlı katsayı, sonuçta neyin dahil olduğu cümlesi |
+| Claude ile kullanan (24 Aralık 2026) | `kisi_sayisi: 5` yazınca 5 kişilik ekip sanılıyor, 20 kişi hesaplanıyordu | Ad `tabloda_goster` oldu, açıklaması ekip yolunu söylüyor |
 | İK uzmanı | Hata cezası ücretten mi primden mi? | md. 38 bulgusu ve "kesintiyi yalnız primden yap" yaması |
 
 Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu" diye sorar, "bu ekranı yönetici anlar mı" ya da "sahada insanlar böyle mi davranır" diye sormaz.
@@ -177,6 +266,7 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 - **Sade model:** sabotaj, kayırma, aylar içinde kuralı öğrenme, yöneticinin kuralı sonradan değiştirmesi yok. Fazla mesai modellenmez (ay sabit saat).
 - **Varsayım duyarlılığı (Aralık 2026, denetim GH-032):** `core.js › duyarlilik` ve MCP `varsayim_duyarliligi`: teşvike duyarlılık (η) ve dürüstlük ×0,5 / ×1,5 ve başka rastgele aylarla kural yeniden denenir; çıktı/maliyet/hata değişiminin aralığı ve "yön sağlam mı" kararı döner. Örnek (20 kişilik varsayılan ekip): satır başı primde çıktı artışı %9 ile %20 arası, yön sağlam. Yön varsayıma göre değişiyorsa sonuç tek tahmin gibi sunulmaz.
 - **Kalibrasyon:** davranış eğilimleri tip varsayılanı; bugünkü kural prim içeriyorsa hız ile duyarlılık ayrılamaz. **Şöyle daha iyi olur:** iki farklı dönemin (prim öncesi / sonrası) dökümü birlikte yüklenirse ikisi ayrılabilir.
+- **Maliyet:** tek katsayı. SGK tavanı, gelir vergisi ve asgari ücret desteği ayrı ayrı hesaplanmaz. Çalışanın kararı da net değil brüt prim üzerinden modellenir.
 - **Tek ekip:** ekip primi tüm ekibi kapsar; alt ekipler yok.
 - **Sıralama primi:** ortak kesim yaklaşımı, rakiplerin dalgalanmasını ortalama üzerinden alır; düşük akılcılıkta kesin denge olmayabilir (bulgu olarak yazılır).
 - Sonraki: dönem karşılaştırmalı kalibrasyon, ekip lideri primi, prim takvimi (aylık / çeyreklik).
@@ -195,6 +285,14 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 
 **En çarpıcı sonuç neydi?** Satır başı primde 20 kişilik örnek ekipte çıktı yaklaşık %14 artıyor, ama 15 kişi kolay satırları seçiyor; zor iş titiz ve yeni başlayanlara biniyor (satırlarının %61'i zor, ekip geneli %30) ve bu kişiler hiç prim alamıyor. Zorluğa göre ağırlıklı saymak aynı bütçeyle zor iş yükünü %30'a indiriyor.
 
+**Maliyete SGK dahil mi?** Kullanıcı katsayısını yazdıysa dahil; yazmadıysa değil ve sonuç bunu açıkça söyler. Oranı koda gömmedim, çünkü indirimler sektöre ve yıla göre değişiyor.
+
+**"Kodu yapay zekâ yazdıysa sen ne yaptın?"** Sorunu ve sınırı ben koydum: çalışanların katılacağı bir oyun istemedim, kuralı tasarlayan kişinin kendi kuralını ve kendi dökümünü deneyebildiği bir araç istedim. "Yük hep aynı kişilere biniyor" derdi benimdi; ekranın ilk grafiği bu yüzden "Zor iş kimde?".
+
+**Zayıf yanı ne?** İnsanların teşvike ne kadar duyarlı olduğu varsayımdır. Bu yüzden sonucun yanında duyarlılık aracı var: varsayımı yarıya indirip bir buçuk katına çıkarınca sonucun yönü değişiyorsa tek rakam gibi sunulmaz.
+
+**Bugün baştan yapsan?** Kuralı kurmadan önce İK'ya "maliyet deyince ne anlıyorsun?" diye sorardım. Net, brüt ve SGK sorusu dördüncü haftada bir denetimde çıktı.
+
 **md. 38 neden var?** Hata cezasını ücretten kesmek İş Kanunu md. 38'e takılır: ücret kesme cezası ancak sözleşmede yazan sebeplerle verilebilir ve ayda iki gündeliği aşamaz. Araç kesintinin tabana inip inmediğini hesaplar ve uyarır; hukuki görüş değildir.
 
 **Neden sunucu yok?** Hesap tarayıcıda 50-150 ms; döküm kişisel veri, cihazdan çıkmaması bir özellik. Claude ile kullanım için MCP sunucusu kullanıcının kendi bilgisayarında çalışır.
@@ -206,6 +304,9 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 <details><summary>3. Akılcılık 0,5 yapılınca denge neden hâlâ doğrulanıyor?</summary>Akılcılık sonucu bulanıklaştırmaz, alışkanlıktan ayrılma maliyetini iki katına çıkarır. Değişen oyunun da bir Nash dengesi var ve doğrulama onu sınar.</details>
 <details><summary>4. Kapalı biçimli beklentinin doğru olduğunu nasıl sınadın?</summary>Aynı dengede kuralları yaklaşımsız uygulayan rastgele aylar (300 ay) üretildi; ortalama toplam ücret beklenenle %0,5 içinde.</details>
 <details><summary>5. Primli bir dökümden kalibrasyonda neden tip seçimi önemli?</summary>Gözlenen hız = temel hız × prime verilen tepki. Tepki tipten gelir; tip yanlışsa temel hız da yanlış çıkar, ama bugünkü davranış yine tutturulur.</details>
+
+<details><summary>6. İşveren katsayısı 1,24 yapılınca "maliyet %9 düşüyor" neden değişmiyor?</summary>Katsayı primli ayı da primsiz ayı da çarpar; oranları aynı kalır. Yalnız ₺ tutarları büyür.</details>
+<details><summary>7. Taban 30.000 ₺'den 43.000 ₺'ye çıkınca prim neden daha az etki eder?</summary>0,30 ₺'lik prim ücretin yanında küçülür. Model çabanın karşılığını ücrete oranla tartar; çıktı artışı %14,4'ten %9,1'e iner.</details>
 
 ## 12. Elle yapılacak alıştırma
 
@@ -219,7 +320,27 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 5. Karşılaştır: dört kural, "En dengeli: Dengeli kural".
 6. MCP: Claude'a "bizim dökümümüzle bu kuralın açıklarını bul".
 
+**Bozarak öğren (yerel kopyada):** `olcut.js` içinde `U * ortam.maliyetKat / W` ifadesinden katsayıyı sil, `npm test` çalıştır. `ucret.test.mjs` kızarır. Geri al.
+
+### Kavram sözlüğü
+
+| Terim | Sade anlamı |
+|---|---|
+| Nash dengesi | Herkes kendi en iyisini yaparken kimsenin tek başına değiştirmek istemediği durum |
+| Bedavacılık | Ekip priminde "nasıl olsa ötekiler yapar" deyip geri durmak |
+| Eşikte kümelenme | Primi hak edince durmak; çoğu kişi eşiğin hemen üstünde kalır |
+| Alışkanlık eforu | Kişinin prim olmadan çalıştığı tempo |
+| Kalibrasyon | Modeli, bugünkü dökümü aynen verecek biçimde ayarlamak |
+| Brüt ücret | Vergi ve çalışan kesintileri düşülmeden önceki ücret |
+| İşveren maliyeti | Brüt ücret artı işverenin SGK ve işsizlik payı |
+| Döküm | Kim, kaç satır, kaç saat tablosu |
+| Yama | Bir açığı kapatmak için kurala önerilen değişiklik |
+
 ## 13. Değişiklik günlüğü
+
+- **2026-12-24 · 0.1.3:** Ücretler brüt etiketli, işveren maliyet katsayısı, asgari ücret notu; MCP'de `kisi_sayisi` → `tabloda_goster`. Belge `PROJE_REHBERI.md` adından `PROJE.md`'ye geçti; veri modeli, maliyet dersi, ölçülen sayılar, değişiklik haritası, sorun giderme ve sözlük eklendi.
+- **2026-12-23:** MCP tanınmayan alanı ve aralık dışı değeri reddeder; hesabın hangi ekiple yapıldığı yazar. İngilizce demoda kişi adları İngilizce.
+- **2026-12-19:** Kurallar ve tip sayıları tarayıcıda saklanır, döküm saklanmaz (kullanıcı kararı).
 
 - **22 Aralık 2026 · ortak çatı:** Ortak arayüz, tarih ve MCP parçaları bağlandı. Odaktaki sayı alanı tekerlekle değişmez; dosya tarihi cihazın günüdür.
 
