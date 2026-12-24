@@ -65,6 +65,8 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
       ['ortam aralığı', { kural: 'adet', ortam: { zorPay: 7 } }, /zorPay|0\.9/],
       ['ortam alanı', { kural: 'adet', ortam: { zorpay: 0.4 } }, /zorpay.*zorPay/s],
     ]) { const r = await call('kurali_dene', g); assert.ok(r.err && desen.test(r.text), `${ad}: ${r.text.slice(0, 300)}`); }
+    // Aracın üst düzeyindeki yanlış alan da reddedilir (24 Aralık 2026)
+    for (const { name } of (await client.listTools()).tools) { const r = await call(name, { boyle_bir_alan_yok: 1 }); assert.ok(r.err && /boyle_bir_alan_yok.*Geçerli alanlar/s.test(r.text), `${name}: ${r.text.slice(0, 200)}`); }
     assert.match(d.text, /Ekip: 20 kişi \(örnek ekip; ekip verilmedi\)/); assert.match(ozel.text, /Team: 12 people: /);
   } finally { await client.close(); }
 });
