@@ -37,4 +37,13 @@ test('TSV-02: asgari ücret notu yılıyla yazar, geçmiş yılı ve bilinmeyen 
   assert.match(asgariNotu('tr', 2026), /2026'da 33\.030 ₺.*2027'de 42\.966 ₺/); assert.match(asgariNotu('en', 2026), /₺33,030 in 2026.*₺42,966 in 2027/);
   assert.doesNotMatch(asgariNotu('tr', 2027), /2026/); assert.equal(asgariNotu('tr', 2028), '');
 });
-test('raporda yazan sürüm paketle aynı', () => assert.equal(SURUM, JSON.parse(R('mcp/package.json')).version));
+// TSV-04: DURUM ve paket 0.1.2 iken MCP ve rapor 0.1.0 yazıyordu; README'deki test sayısı ve yer tutucu metin eskimişti
+test('TSV-04: sürüm her yerde aynı (model.js, paket, kilit, DURUM.md, sürüm notu, PROJE.md)', () => {
+  const kilit = JSON.parse(R('mcp/package-lock.json'));
+  assert.deepEqual({ paket: JSON.parse(R('mcp/package.json')).version, kilit: kilit.version, kilitKok: kilit.packages[''].version,
+    durum: R('DURUM.md').match(/\*\*Sürüm\*\* \| ([\d.]+)/)[1], not: R('RELEASE_NOTES.md').match(/^## ([\d.]+)/m)[1], belge: R('docs/PROJE.md').match(/\| Durum \| ([\d.]+)/)[1] },
+  { paket: SURUM, kilit: SURUM, kilitKok: SURUM, durum: SURUM, not: SURUM, belge: SURUM });
+});
+test('TSV-04: README test sayısı ve doldurulmamış yer tutucu yazmaz', () => {
+  assert.doesNotMatch(R('README.md'), /\b\d+ (?:birim |otomatik )?test\b|\[[^\]\n]*bağlanınca[^\]\n]*\]/);
+});

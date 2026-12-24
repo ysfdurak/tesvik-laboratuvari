@@ -2,7 +2,7 @@
 // Dönem bir aydır. Ölçü birimi "satır" (toplama satırı); başka işte adet, çağrı, sipariş diye okunabilir.
 // Her varsayılanın gerekçesi yanında yazılı; arayüz ve veri sözlüğü bu tabloları gösterir.
 
-export const SURUM = '0.1.3';
+export const SURUM = '0.1.4';
 
 // Aylık brüt asgari ücret (₺). Kaynak: Çalışma ve Sosyal Güvenlik Bakanlığı "Asgari Ücret 2026" ve "Asgari Ücret 2027" cetvelleri
 // (24 Aralık 2026'da bakıldı). Yalnız taban ücret alanının altındaki notta gösterilir, hesaba girmez.

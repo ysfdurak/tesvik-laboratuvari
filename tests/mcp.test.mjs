@@ -23,6 +23,9 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
   const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); return { text: r.content[0].text, err: !!r.isError }; };
   try {
     assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['aciklari_bul', 'dokumden_kalibre_et', 'kurali_dene', 'kurallari_karsilastir', 'rapor_kaydet', 'sablonlari_listele', 'varsayim_duyarliligi']);
+    // TSV-04 / SIR-04 türdeşi: aracı seçen yapay zekâ açıklamaya bakar; İngilizce kullanan da ne yaptığını anlar (yanıt dili `dil` ile)
+    for (const x of (await client.listTools()).tools) assert.doesNotMatch(JSON.stringify([x.title, x.description, x.inputSchema]).replace(/Araç girdisi/g, ''), /[çğışöüÇĞİŞÖÜ]/, x.name);
+    assert.match(client.getInstructions(), /Incentive Lab\) tests a bonus/);
     const l = await call('sablonlari_listele', {});
     assert.match(l.text, /\*\*adet\*\*: oran \(0\.3; 0–1000\)/); assert.match(l.text, /\*\*dengeli\*\* \(Dengeli kural\)/); assert.match(l.text, /\*\*bedavaci\*\* \(Bedavacı\)/);
     const d = await call('kurali_dene', { kural: 'adet', tabloda_goster: 3 });
@@ -31,7 +34,7 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     assert.match(ozel.text, /## Bizim prim/); assert.match(ozel.text, /Gross base pay ₺32,000/);
     // TSV-03: kisi_sayisi ekip büyüklüğü sanılıyordu (1 yazınca 20 kişilik ekip hesaplanıp tabloda 1 satır çıkıyordu). Eski ad reddedilir, ekip yolu söylenir
     const eskiAd = await call('kurali_dene', { kural: 'adet', kisi_sayisi: 5 }); assert.ok(eskiAd.err && /kisi_sayisi.*ekip.*tabloda_goster/s.test(eskiAd.text), eskiAd.text.slice(0, 300));
-    const sema = (await client.listTools()).tools.find(x => x.name === 'kurali_dene').inputSchema.properties.tabloda_goster; assert.match(sema.description, /Ekip büyüklüğü değildir/);
+    const sema = (await client.listTools()).tools.find(x => x.name === 'kurali_dene').inputSchema.properties.tabloda_goster; assert.match(sema.description, /not the team size/);
     const bes = await call('kurali_dene', { kural: 'adet', ekip: { tipler: { ortalama: 5 } } }); assert.match(bes.text, /Ekip: 5 kişi: /); assert.match(bes.text, /\(5\/5\)/);
     // TSV-02: maliyetin neyi kapsadığı yazar; katsayı verilince işveren tutarı çıkar
     assert.match(d.text, /işverenin SGK payı dahil değil/); assert.match((await call('kurali_dene', { kural: 'adet', ortam: { maliyetKat: 1.2375 } })).text, /işverene [\d.]+ ₺.*brüt ücret × 1,2375/s);
