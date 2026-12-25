@@ -38,5 +38,6 @@ jobs:
           trap 'kill $sunucu' EXIT
           sleep 1
           python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json
+          python3 tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
           python3 tests/kalicilik_test.py --adres http://127.0.0.1:8097/
           python3 tests/ekran/kayma_testi.py http://127.0.0.1:8097/   # açılışta düzen kayması ve ilk boyama (yavaş ağ, telefon)
