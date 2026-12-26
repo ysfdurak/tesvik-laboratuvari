@@ -26,8 +26,8 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 | **Apache** | Klasörü `DocumentRoot` altına kopyalayın; güvenlik başlıklarını `nginx-ornek.conf`'taki `add_header` satırlarından `Header always set` biçimine çevirin. |
 | **Yalnız deneme** | Klasörde `python -m http.server 8000` → `http://localhost:8000` (kalıcı kullanım için değil). |
 
-**HTTPS gerekir:** uygulama telefona kurulabilir (PWA) ve çevrimdışı çalışır; tarayıcılar bunu yalnız HTTPS'te
-(ya da `localhost`'ta) açar. Kurumun iç sertifikası yeterlidir.
+**HTTPS önerilir:** kurumun iç sertifikası yeterlidir. Uygulama şu an tarayıcıdan "uygulama olarak" yüklenemez ve
+internetsiz (sunucuya erişmeden) açılmaz; her açılışta dosyalarını bu sunucudan alır.
 
 ## 3. BT için: veri nerede, dışarıya ne gider?
 
@@ -65,7 +65,7 @@ izne bağlıdır. Ayrıntı: `LICENSE.md`.
 Teşvik Laboratuvarı runs entirely in the browser: no server program, database or Docker. Download `tesvik-laboratuvari-<version>-web.zip` from
 [Releases](https://github.com/ysfdurak/tesvik-laboratuvari/releases), verify it with `SHA256SUMS.txt`, unzip and copy the folder to
 any web server (IIS: the bundled `web.config` sets security headers and MIME types; nginx: see `nginx-ornek.conf`).
-Serve it over HTTPS (needed for install-to-phone and offline use). Data stays in the user's browser; the organisation
+Serve it over HTTPS (recommended; the app cannot be installed from the browser or opened without reaching this server yet). Data stays in the user's browser; the organisation
 package has the shared usage analytics, counters and comment scripts removed, and `DIS-BAGLANTILAR.md` lists any
 external addresses the pages still load (empty list = works fully offline). Licence: PolyForm Shield 1.0.0 (free for
 personal, school and internal use). If you use it, a short [e-mail](mailto:iletisim@ysfdurak.com) is appreciated.
