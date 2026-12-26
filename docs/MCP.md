@@ -49,6 +49,7 @@ Ortak girdiler:
 - `ekip`: `{ "tipler": { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 } }` ya da `{ "dokum": { "dosya": "…/dokum.xlsx", "bugunku_kural": "adet", "takma_ad": true } }`. Verilmezse örnek ekip (20 kişi).
 - `ortam`: `saat`, `zorPay` (0-1), `zorKat`, `isSecimi`, `kaydirma`, `dalga`, `akilcilik`, `eMax`, `maliyetKat` (işverenin toplam ödemesi / brüt ücret; verilmezse 1, SGK payı dahil değil).
 - `tabloda_goster` (yalnız `kurali_dene`): kişi tablosundaki satır sayısı. Ekip büyüklüğü değildir; onu `ekip.tipler` belirler. 0.1.3'e kadar adı `kisi_sayisi` idi.
+- `sayi_yazimi` (`tr`/`en`; `dokumden_kalibre_et` ve `ekip.dokum` içinde): dökümdeki iki anlamlı sayının (`12,500`, `12.500`) hangi yazımla okunacağı. Verilmezse `dil`e göre okunur ve yanıt bunu söyler: metnin başında "Sayı yazımını seç" notu, ayrıca `structuredContent.sayi_yazimi` alanı (`secilen`, `kaynak`: `dil` ya da `kullanici`, `belirsiz`: sütun, örnek ve iki okunuş, `karisik`, `toplam_kesin`) ve `satir_toplami`, `saat_toplami`. `toplam_kesin: false` iken sonuçlar kesin sayılmaz: kullanıcıya sorulur.
 - `tohum`, `dil` (`tr`/`en`).
 
 ## Örnek sorular
