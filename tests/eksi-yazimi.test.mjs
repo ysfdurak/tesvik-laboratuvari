@@ -20,6 +20,9 @@ test('kod, telefon, aralık ve tarih eksi sayı değildir; okunamayan söylenir'
     assert.deepEqual(o.okunamayan, [{ baslik: 'Hata', n: 1, ornek: yazim.trim() }]);
   }
 });
+test('boş yerine tek tire boş hücredir, uyarı çıkmaz', () => {
+  for (const c of Y.bos) { const o = dokum(['3', c, '4']); assert.deepEqual(o.okunamayan, [], c); assert.ok(Number.isNaN(o.kayitlar[1].hata)); }
+});
 test('iade raporu: 300 satırın toplamı pandas ile aynı', () => {
   const o = dokum(I.satirlar.map(s => s[2]));
   assert.deepEqual(o.okunamayan, []);

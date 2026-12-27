@@ -23,6 +23,8 @@ const ADLAR = {
  */
 const PARA = '(?:₺|TL|TRY|\\$|€|USD|EUR)', EKSI = '(?:[-\\u2010\\u2011\\u2212\\ufe63\\uff0d]|[\\u2012\\u2013](?=\\S))', SONEKSI = '(?:\\s*[-\\u2010\\u2011\\u2212\\ufe63\\uff0d]|(?<!\\s)[\\u2012\\u2013])';
 const EKSILI = new RegExp(`^(\\()?\\s*${PARA}?\\s*(${EKSI})?\\s*${PARA}?\\s*(\\d[\\d.,]*(?:e[-+]?\\d+)?|[.,]\\d+)\\s*${PARA}?(${SONEKSI})?\\s*${PARA}?\\s*(\\))?$`, 'i');
+/** Boş yerine tek başına yazılan tire ("-", "₺ -"): boş hücre sayılır, uyarı yazılmaz. */
+const TEK_TIRE = new RegExp(`^\\s*${PARA}?\\s*[-\\u2010-\\u2015\\u2212]\\s*${PARA}?\\s*$`, 'i');
 export function eksiDuzle(v) {
   if (typeof v !== 'string') return v;
   const m = EKSILI.exec(v.trim()); if (!m) return v;
@@ -40,7 +42,7 @@ function sutunOku(hucreler, yazim) {
   const ilk = {};
   const degerler = sutunuCoz(hucreler.map(eksiDuzle), null).map((r, i) => {
     if (r.durum === 'sayi') return r.deger;
-    if (r.durum === 'gecersiz') { okunamayan++; if (okunamayanOrnek == null) okunamayanOrnek = String(hucreler[i]).trim().slice(0, 40); }
+    if (r.durum === 'gecersiz' && !TEK_TIRE.test(String(hucreler[i]))) { okunamayan++; if (okunamayanOrnek == null) okunamayanOrnek = String(hucreler[i]).trim().slice(0, 40); }
     if (r.durum !== 'belirsiz') return NaN;
     const ham = String(hucreler[i]).trim(), c = ham.includes(',') ? ',' : '.';
     const tr = r.adaylar[c === '.' ? 1 : 0], en = r.adaylar[c === ',' ? 1 : 0];
