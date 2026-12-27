@@ -10,7 +10,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | **Test** | `npm test` (duyarlılık analizi dahil) · `python3 tests/ekran/ekran_testleri.py --adres … --ayar tests/ekran/ekran.json` (CI'da) · `python3 tests/ekran/kayma_testi.py <adres>` (CI'da; açılış CLS/LCP, yavaş ağ) |
 | **Demo** | https://tesvik.ysfdurak.com/ |
 | **Yayın** | Cloudflare Workers (statik varlık, `cf-derleme.yml`) |
-| **Bilinen sınır** | Örnek taban (30.000 ₺) 2026 ve 2027 brüt asgari ücretinin altındadır, alanın altında yazar. Asgari ücret notu 2027 sonuna kadar dolu (`web/js/model.js` → `ASGARI_BRUT`); sonrasında kendiliğinden gizlenir. Varsayımlar örnek; mevzuat değişikliklerini kendiliğinden izlemez. |
+| **Bilinen sınır** | Örnek taban (30.000 ₺) 2026 ve 2027 brüt asgari ücretinin altındadır, alanın altında yazar. Asgari ücret notu 2027 sonuna kadar dolu (`web/js/model.js` → `ASGARI_BRUT`); sonrasında kendiliğinden gizlenir. Varsayımlar örnek; mevzuat değişikliklerini kendiliğinden izlemez. Dökümde iki anlamlı sayı (`12,500`, `12.500`) arayüz diline göre okunur ve sorulur; seçilene kadar toplam "kesin değil"dir. Aynı sütunda iki yazım karışıksa araç ayıramaz, yalnız uyarır (sıradaki sürüm, yayımlanmadı). |
 | **Sonraki adım** | Belirli bir iş yok; haftalık güncellik taramasında gözden geçirilir. |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

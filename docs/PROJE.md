@@ -133,7 +133,7 @@ Herkes alışkanlığından başlar. Tohumlu bir sırayla her kişi için en iyi
 **Gidip gelmeye eşik.** Kişi ancak kayda değer bir kazançta (taban ücretin %0,01'i) davranış değiştirir; neredeyse eşit iki seçenek arasında gidip gelme böylece kesilir. Doğrulama toleransı (%0,5) bunun çok üstünde olduğu için sonuç yine dengedir.
 
 ### 4.5 Dökümden kalibrasyon (`kalibre.js`)
-1. Sütunlar adlarından bulunur (kişi/personel, satır/adet, saat, isteğe bağlı dönem, hata, zor iş payı). Türkçe sayı biçimleri okunur (`1.234,5`).
+1. Sütunlar adlarından bulunur (kişi/personel, satır/adet, saat, isteğe bağlı dönem, hata, zor iş payı). Sayılar ortak içe aktarma çözücüsüyle (`ice-aktarma.js` → `sutunuCoz`) okunur: tek okunuşlu yazım (`1.234,5`, `1,234,567`) olduğu gibi; iki anlamlı sütun (`12,500`, `12.500`) arayüz diline göre okunur, kullanıcıya sorulur ve seçilene kadar toplam "kesin değil" sayılır (27 Aralık 2026: eski okuyucu hep Türkçe yazım varsayıyordu, `12,500` on iki buçuk okunup satır toplamı binde bire düşüyordu; ders: yazım tahmin edilmez, söylenir).
 2. Her kişinin gözlenen hızı `satır / saat`, hata oranı `hata / satır`. Dönem uzunluğu (gün/hafta/ay) dönem başına saatten, aylık dalgalanma haftalık değişkenlikten çıkarılır.
 3. Tip ataması (hızlı + hatası orta üstü → Hızlı; hatası en düşük çeyrek → Titiz; az saat ya da sonradan gelen → Yeni; gerisi Ortalama). Bedavacı veriden ayırt edilemez, atanmaz.
 4. **Sabit nokta:** bugünkü kurala göre denge hesaplanır, tahmin edilen hız ve sayılan hata gözlenene eşitlenene kadar `v` ve `k` düzeltilir. Efor ızgarası basamaklı olduğu için yarım adımla (sönümlü) yaklaşılır ve en iyi tur tutulur.

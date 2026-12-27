@@ -10,7 +10,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { SURUM, BLOKLAR, BLOK_SIRA, TIPLER, TIP_SIRA, ORTAM, ORTAM_ARALIK, SINIR } from '../web/js/model.js';
-import { okunus, kuralDuzelt } from '../web/js/kural.js';
+import { okunus, kuralDuzelt, bicim } from '../web/js/kural.js';
+import { t } from '../web/js/i18n.js';
 import { SABLONLAR, SABLON_SIRA, sablon } from '../web/js/sablon.js';
 import { calistir, karsilastir, dene, ozetCumle, degisim, duyarlilik } from '../web/js/core.js';
 import { bulguMetni } from '../web/js/acik.js';
@@ -38,6 +39,8 @@ async function yeniDosya(p) {
   return path.join(ust, path.basename(abs));
 }
 const text = s => ({ content: [{ type: 'text', text: s }] });
+// Dökümle çalışan araçlar sayı yazımı belirsizliğini alan olarak da döndürür (K3): metni okumayan istemci de toplamın kesin olmadığını görür
+const yanit = (e, s) => (e && e.kalibre ? { ...text(s), structuredContent: { sayi_yazimi: { ...e.kalibre.sayiYazimi, toplam_kesin: e.kalibre.toplamKesin }, satir_toplami: e.kalibre.satirToplami, saat_toplami: e.kalibre.saatToplami } } : text(s));
 
 // Ortak girdi şemaları
 // Bilinmeyen alan ve aralık dışı değer reddedilir: önceden sessizce varsayılana dönüyor, sonuç başka bir kuralınmış gibi
@@ -58,7 +61,7 @@ const KURAL = z.union([z.enum(SABLON_SIRA), kapali({ ad: z.string().max(60).opti
   .describe('Name of a ready-made rule (sablonlari_listele) or { ad, taban (gross ₺ per month), bloklar: [{ tur, ...parameters }] }');
 const EKIP = kapali({
   tipler: kapali(Object.fromEntries(TIP_SIRA.map(t => [t, z.number().int().min(0).max(SINIR.kisi).optional()])), 'tipler').optional().describe('Number of people per type, e.g. { "hizli": 4, "titiz": 3, "ortalama": 8, "bedavaci": 3, "yeni": 2 }'),
-  dokum: kapali({ dosya: z.string().describe('CSV or .xlsx in the allowed folder (person, lines, hours; optional period, errors, share of hard work)'), bugunku_kural: KURAL.optional().describe('The rule in force while the report was collected; none means no bonus'), takma_ad: z.boolean().optional() }, 'dokum').optional(),
+  dokum: kapali({ dosya: z.string().describe('CSV or .xlsx in the allowed folder (person, lines, hours; optional period, errors, share of hard work)'), bugunku_kural: KURAL.optional().describe('The rule in force while the report was collected; none means no bonus'), takma_ad: z.boolean().optional(), sayi_yazimi: z.enum(['tr', 'en']).optional().describe('Number format of the report when it is ambiguous ("12,500"): tr reads 12.500 as twelve thousand five hundred, en reads 12,500 so. Default follows dil. The answer field sayi_yazimi tells whether a choice is needed.') }, 'dokum').optional(),
 }, 'ekip').optional().describe('Team: counts per type, or a report file. If omitted, a sample team of 20 people is used.');
 const aralik = k => z.number().min(ORTAM_ARALIK[k][0]).max(ORTAM_ARALIK[k][1]).optional();
 const ORTAM_S = kapali({
@@ -75,11 +78,11 @@ async function ekipOf(e, dil) {
   if (e.dokum) {
     const real = await okunacak(e.dokum.dosya), st = await fs.stat(real);
     const bugun = e.dokum.bugunku_kural ? kuralOf(e.dokum.bugunku_kural, dil) : { bloklar: [] };
-    const anahtar = JSON.stringify([real, st.mtimeMs, bugun, e.dokum.takma_ad !== false, dil]);
+    const anahtar = JSON.stringify([real, st.mtimeMs, bugun, e.dokum.takma_ad !== false, dil, e.dokum.sayi_yazimi || null]);
     if (!dokumOnbellek.has(anahtar)) {
       const wb = await readWorkbook(new Uint8Array(await fs.readFile(real)), path.basename(real), JSZip);
       let okunan = null, eksik = [];
-      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
+      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw new Error(`Dökümde gerekli sütunlar bulunamadı / required columns not found: ${eksik.join(', ') || 'kisi, satir, saat'}`);
       // Gözlenen kişi değerleri (MCP turu 4c): kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın.
       // Sıra kalibreEt ile aynı: süzülen kayıtlarda kişinin ilk göründüğü sıra.
@@ -95,11 +98,23 @@ async function ekipOf(e, dil) {
 }
 const DONEM = { tr: { gun: 'günlük', hafta: 'haftalık', ay: 'aylık' }, en: { gun: 'daily', hafta: 'weekly', ay: 'monthly' } };
 const yz = (dil, x, d = 1) => dil === 'en' ? (x * 100).toFixed(d) + '%' : '%' + (x * 100).toFixed(d).replace('.', ',');
+// Sayı yazımı notu: web arayüzündeki uyarıyla aynı metin (i18n.js), düğme yerine sayi_yazimi parametresi
+function yazimMetni(k, dil) {
+  const s = x => bicim(dil, x, 3), o = [];
+  for (const w of k.uyari) {
+    if (w.kod === 'sayiYazimi') o.push(t(dil, 'uyari.sayiYazimi', { sutun: w.sutun, ornek: w.ornek, tr: s(w.tr), en: s(w.en), yazim: t(dil, 'e.yazimAd')[w.yazim] }) + (dil === 'en' ? ' Ask the user, then pass sayi_yazimi: "tr" or "en".' : ' Kullanıcıya sor, sonra sayi_yazimi: "tr" ya da "en" ver.'));
+    else if (w.kod === 'sayiYazimiSecildi') o.push(t(dil, 'uyari.sayiYazimiSecildi', { sutun: w.sutun, ornek: w.ornek, stil: t(dil, 'e.yazimStil')[w.yazim], deger: s(w[w.yazim]) }));
+    else if (w.kod === 'karisikYazim') o.push(t(dil, 'uyari.karisikYazim', { sutun: w.sutun, a: w.a, b: w.b }));
+  }
+  if (!o.length) return '';
+  const toplam = t(dil, 'e.okunanToplam', { satir: bicim(dil, k.satirToplami, 0), saat: bicim(dil, k.saatToplami, 1) }) + (k.toplamKesin === false ? ' ' + t(dil, 'e.kesinDegil') : '');
+  return `> ${o.join('\n> ')}\n> ${toplam}\n\n`;
+}
 function kalibreMetni(k, dil) {
   if (!k) return '';
-  return dil === 'en'
+  return yazimMetni(k, dil) + (dil === 'en'
     ? `Team from report: ${k.kisiSayisi} people, ${k.kayitSayisi} ${DONEM.en[k.donemTuru]} records; today's behaviour reproduced within ${yz(dil, k.uyum.hiz)} (speed)${k.uyum.hata == null ? '' : ` and ${yz(dil, k.uyum.hata)} (errors)`}. Speed and error rate come from the data; behavioural tendencies are type defaults.\n\n`
-    : `Dökümden ekip: ${k.kisiSayisi} kişi, ${k.kayitSayisi} kayıt (${DONEM.tr[k.donemTuru]}); bugünkü davranış hızda ${yz(dil, k.uyum.hiz)}${k.uyum.hata == null ? '' : `, hatada ${yz(dil, k.uyum.hata)}`} farkla tutturuldu. Hız ve hata oranı veriden; davranış eğilimleri tip varsayılanı.\n\n`;
+    : `Dökümden ekip: ${k.kisiSayisi} kişi, ${k.kayitSayisi} kayıt (${DONEM.tr[k.donemTuru]}); bugünkü davranış hızda ${yz(dil, k.uyum.hiz)}${k.uyum.hata == null ? '' : `, hatada ${yz(dil, k.uyum.hata)}`} farkla tutturuldu. Hız ve hata oranı veriden; davranış eğilimleri tip varsayılanı.\n\n`);
 }
 // Hesabın hangi ekiple yapıldığı çıktının başında durur: ekip verilmediyse örnek ekip olduğu görülür.
 function ekipSatiri(e, S, dil) {
@@ -155,7 +170,7 @@ server.registerTool('kurali_dene', {
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
   const r = calistir({ kural: kuralOf(a.kural, dil), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum, dogrulama: true });
-  return text(kalibreMetni(e.kalibre, dil) + ekipSatiri(a.ekip, r.S, dil) + sonucMetni(r, dil, a.tabloda_goster ?? 12));
+  return yanit(e, kalibreMetni(e.kalibre, dil) + ekipSatiri(a.ekip, r.S, dil) + sonucMetni(r, dil, a.tabloda_goster ?? 12));
 });
 
 server.registerTool('varsayim_duyarliligi', {
@@ -174,7 +189,7 @@ server.registerTool('varsayim_duyarliligi', {
   const hukum = r.saglam
     ? (dil === 'en' ? 'The direction of the result is the same under all assumptions; the size varies within the range.' : 'Sonucun yönü bütün varsayımlarda aynı; büyüklüğü aralık içinde değişiyor.')
     : (dil === 'en' ? 'The direction changes with the assumptions: do not present this as a single forecast.' : 'Sonucun yönü varsayıma göre değişiyor: tek bir tahmin gibi sunma.');
-  return text(`${hukum}\n\n${satir}`);
+  return yanit(e, (e.kalibre ? yazimMetni(e.kalibre, dil) : '') + `${hukum}\n\n${satir}`);
 });
 
 server.registerTool('aciklari_bul', {
@@ -198,7 +213,7 @@ server.registerTool('aciklari_bul', {
     }
     o.push('');
   }
-  return text(kalibreMetni(e.kalibre, dil) + o.join('\n'));
+  return yanit(e, kalibreMetni(e.kalibre, dil) + o.join('\n'));
 });
 
 server.registerTool('kurallari_karsilastir', {
@@ -209,25 +224,26 @@ server.registerTool('kurallari_karsilastir', {
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf(a.ekip, dil);
   const k = karsilastir({ kurallar: a.kurallar.map(x => kuralOf(x, dil)), ekip: e.ekip, ortam: { ...(e.ortam || {}), ...(a.ortam || {}) }, tohum: a.tohum });
-  return text(kalibreMetni(e.kalibre, dil) + karsilastirmaRaporu(k, dil));
+  return yanit(e, kalibreMetni(e.kalibre, dil) + karsilastirmaRaporu(k, dil));
 });
 
 server.registerTool('dokumden_kalibre_et', {
   title: 'Build the team from a report',
   description: 'From a CSV or .xlsx report in the allowed folder (person, lines, hours; optional period, errors, share of hard work) derives speed and error rate per person and fits the model to the current rule. In the other tools pass the same report as ekip.dokum.',
-  inputSchema: girdi({ dosya: z.string(), bugunku_kural: KURAL.optional(), takma_ad: z.boolean().optional(), dil: DIL }),
+  inputSchema: girdi({ dosya: z.string(), bugunku_kural: KURAL.optional(), takma_ad: z.boolean().optional(), sayi_yazimi: z.enum(['tr', 'en']).optional().describe('Number format of the report when it is ambiguous ("12,500"): tr reads 12.500 as twelve thousand five hundred, en reads 12,500 so. Default follows dil. The answer field sayi_yazimi tells whether a choice is needed.'), dil: DIL }),
   annotations: { readOnlyHint: true, openWorldHint: false }
 }, async a => {
-  const dil = a.dil || 'tr', e = await ekipOf({ dokum: { dosya: a.dosya, bugunku_kural: a.bugunku_kural, takma_ad: a.takma_ad } }, dil), T = METIN[dil];
+  const dil = a.dil || 'tr', e = await ekipOf({ dokum: { dosya: a.dosya, bugunku_kural: a.bugunku_kural, takma_ad: a.takma_ad, sayi_yazimi: a.sayi_yazimi } }, dil), T = METIN[dil];
   const k = e.kalibre, o = [kalibreMetni(k, dil).trim(), '', `${dil === 'en' ? 'Types' : 'Tipler'}: ${Object.entries(k.tipler).map(([t, n]) => `${T.tip[t]} ${n}`).join(', ')}`];
-  if (k.uyari.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${k.uyari.map(u => u.kod + (u.n ? ' ' + u.n : '')).join(', ')}`);
+  const notlar = k.uyari.filter(u => !/Yazim/.test(u.kod));   // sayı yazımı uyarıları yukarıda tam metinle yazıldı
+  if (notlar.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${notlar.map(u => u.kod + (u.n ? ' ' + u.n : '')).join(', ')}`);
   const G = e.gozlenen || [], g1 = (x, d) => x == null || !Number.isFinite(x) ? '—' : x.toFixed(d);
   o.push('', dil === 'en'
     ? 'Observed = from the report (lines per hour, errors per 1,000 lines). Model v/k = fitted type parameters (easy lines per hour at normal effort, errors per 1,000 at normal care); a careful person has a higher k than observed because they work with more care. To say who is fast or makes errors, use the observed columns.'
     : 'Gözlenen = dökümden (saatte satır, binde hata). Model v/k = ayarlanan tip parametresi (normal eforda saatte kolay satır, normal özende binde hata); titiz kişinin k\'si gözlenenden yüksektir çünkü daha özenli çalışır. Kim hızlı, kimin hatası yüksek sorusunda gözlenen sütunları kullan.');
   o.push('', dil === 'en' ? '| Person | Type | Observed lines/h | Observed errors ‰ | Model v | Model k |' : '| Kişi | Tip | Gözlenen satır/saat | Gözlenen hata ‰ | Model v | Model k |', '|---|---|---:|---:|---:|---:|',
     ...e.ekip.kisiler.map((p, i) => `| ${p.ad} | ${T.tip[p.tip]} | ${g1(G[i]?.hiz, 1)} | ${g1(G[i]?.hata, 2)} | ${p.v.toFixed(1)} | ${p.k.toFixed(2)} |`));
-  return text(o.join('\n'));
+  return yanit(e, o.join('\n'));
 });
 
 server.registerTool('rapor_kaydet', {

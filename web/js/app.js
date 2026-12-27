@@ -201,16 +201,35 @@ function cizKalibre() {
   const r = S.ekip.rapor, el = $('kalibre');
   if (!r || !S.ekip.kisiler) { el.innerHTML = ''; return; }
   const tipler = Object.entries(r.tipler).map(([x, n]) => `${L('tipAd.' + x)} ${n}`).join(', ');
-  const u = r.uyari.map(w => `<p class="uyari">${esc(L('uyari.' + w.kod, { n: w.n }))}</p>`).join('');
-  el.innerHTML = `<p class="m0">${esc(L('e.kalibreOzet', { n: r.kisiSayisi, k: r.kayitSayisi, donem: L('donem.' + r.donemTuru), hiz: yz(r.uyum.hiz, 1), hata: r.uyum.hata == null ? '—' : yz(r.uyum.hata, 1), tipler }))}</p>${u}
+  // Sayı yazımı (K3, Kıyas ile aynı soru): iki anlamlı sütunda seçim söylenir, iki düğmeyle değiştirilir; toplam seçilene kadar kesin değildir
+  const y = r.sayiYazimi, sayi = x => bicim(S.lang, x, 3);
+  const dugme = y && y.belirsiz.length ? ` <span class="yazim">${['tr', 'en'].map(st => `<button type="button" class="link" data-yazim="${st}" aria-pressed="${y.kaynak === 'kullanici' && y.secilen === st}">${esc(L(st === 'tr' ? 'e.yazimTr' : 'e.yazimEn'))}</button>`).join(' ')}</span>` : '';
+  const u = r.uyari.map(w => {
+    const yazimMi = w.kod === 'sayiYazimi' || w.kod === 'sayiYazimiSecildi';
+    const p = yazimMi ? { sutun: w.sutun, ornek: w.ornek, tr: sayi(w.tr), en: sayi(w.en), yazim: L('e.yazimAd')[w.yazim], stil: L('e.yazimStil')[w.yazim], deger: sayi(w[w.yazim]) } : { n: w.n, sutun: w.sutun, a: w.a, b: w.b };
+    return `<p class="uyari"${yazimMi ? ' data-yazim-uyari' : ''}>${esc(L('uyari.' + w.kod, p))}${yazimMi ? dugme : ''}</p>`;
+  }).join('');
+  const toplam = r.satirToplami == null ? '' : `<p class="m0" data-okunan-toplam data-kesin="${r.toplamKesin !== false}">${esc(L('e.okunanToplam', { satir: bicim(S.lang, r.satirToplami, 0), saat: bicim(S.lang, r.saatToplami, 1) }))}${r.toplamKesin === false ? ` <strong>${esc(L('e.kesinDegil'))}</strong>` : ''}</p>`;
+  el.innerHTML = `<p class="m0">${esc(L('e.kalibreOzet', { n: r.kisiSayisi, k: r.kayitSayisi, donem: L('donem.' + r.donemTuru), hiz: yz(r.uyum.hiz, 1), hata: r.uyum.hata == null ? '—' : yz(r.uyum.hata, 1), tipler }))}</p>${toplam}${u}
     <p class="not">${esc(L('e.kalibreNot'))}</p>
     <div class="tablo" tabindex="0"><table class="kisi"><thead><tr><th>${esc(L('e.ad'))}</th><th>${esc(L('e.tipBaslik'))}</th><th class="say">${esc(L('e.hiz'))}</th><th class="say">${esc(L('e.hataO'))}</th><th>${esc(L('e.kaynak'))}</th></tr></thead><tbody>
     ${S.ekip.kisiler.map((p, i) => `<tr><td>${esc(p.ad)}</td><td><select data-kisiTip="${i}" aria-label="${esc(p.ad)}">${TIP_SIRA.map(x => `<option value="${x}"${x === p.tip ? ' selected' : ''}>${esc(L('tipAd.' + x))}</option>`).join('')}</select></td>
       <td class="say">${esc(bicim(S.lang, p.v * p.e0 * OZEN[p.q0].hiz, 1))}</td><td class="say">${esc(bicim(S.lang, p.k * OZEN[p.q0].hata, 2))}</td><td>${esc(p.kaynak.v === 'dokum' ? L('e.dokumden') : L('e.tipten'))}</td></tr>`).join('')}</tbody></table></div>`;
 }
+// Son yüklenen döküm yalnız bellekte durur (saklanmaz): sayı yazımı seçilince aynı dosya seçilen yazımla yeniden okunur
+let sonDokum = null;
+async function dokumYukle(f, sayiYazimi) {
+  $('kalibre').innerHTML = `<p class="muted">${esc(L('e.okunuyor'))}</p>`;
+  const bytes = await f.arrayBuffer(), kural = S.ekip.bugun >= 0 ? S.kurallar[S.ekip.bugun] : { taban: aktifKural().taban, bloklar: [] };
+  try {
+    const r = await istek('dokum', { bytes, ad: f.name, secenek: { kural, ortam: S.ortam, takmaAd: $('takma').checked, dil: S.lang, sayiYazimi } }, [bytes]);
+    S.ekip.kisiler = r.kisiler; S.ekip.rapor = r.rapor; S.ortam = r.ortam; cizEkip();
+  } catch (x) { $('kalibre').innerHTML = `<p class="hata">${esc(hataMetni(x))}</p>`; }
+}
 $('p-ekip').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.mod) { S.ekip.mod = b.dataset.mod; cizEkip(); return; }
+  if (b.dataset.yazim && sonDokum) { dokumYukle(sonDokum, b.dataset.yazim); return; }
   if (b.id === 'ornekDokum') istek('ornek', { dil: S.lang }).then(csv => indir(S.lang === 'en' ? 'sample-report.csv' : 'ornek-dokum.csv', csv, 'text/csv;charset=utf-8')).catch(x => { $('durum').textContent = hataMetni(x); });
   if (b.id === 'dene2') { calistir(); sekmeyeGec('sonuc'); $('sekmeler').scrollIntoView({ block: 'start' }); }
 });
@@ -235,12 +254,7 @@ $('p-ekip').addEventListener('change', async e => {
   if (el.id === 'dosya' && el.files && el.files[0]) {
     const f = el.files[0];
     if (f.size > 20 * 1024 * 1024) { $('kalibre').innerHTML = `<p class="hata">${esc(L('hataKod.tooLarge'))}</p>`; return; }
-    $('kalibre').innerHTML = `<p class="muted">${esc(L('e.okunuyor'))}</p>`;
-    const bytes = await f.arrayBuffer(), kural = S.ekip.bugun >= 0 ? S.kurallar[S.ekip.bugun] : { taban: aktifKural().taban, bloklar: [] };
-    try {
-      const r = await istek('dokum', { bytes, ad: f.name, secenek: { kural, ortam: S.ortam, takmaAd: $('takma').checked, dil: S.lang } }, [bytes]);
-      S.ekip.kisiler = r.kisiler; S.ekip.rapor = r.rapor; S.ortam = r.ortam; cizEkip();
-    } catch (x) { $('kalibre').innerHTML = `<p class="hata">${esc(hataMetni(x))}</p>`; }
+    sonDokum = f; await dokumYukle(f);
     el.value = '';
   }
 });

@@ -1,5 +1,14 @@
 # Sürüm notları
 
+## Sıradaki sürüm (yayımlanmadı)
+
+- **Dökümde sayı yazımı sorulur.** İngilizce binlik yazımı (`12,500`) her zaman Türkçe yazımla on iki buçuk okunuyordu: satır toplamı binde bire düşüyor, hız alt sınıra dayanıyor, uyarı çıkmıyordu. Artık iki anlamlı sütunda (tek ayraç ve üç hane: `12,500`, `12.500`) araç hangi yazımla okuduğunu söyler: "Sayı yazımını seç" uyarısı ve iki düğme (Türkçe (1.250,50) · İngilizce (1,250.50)), Kıyas'taki soruyla aynı. Seçene kadar okunan toplamın yanında "Kesin değil" yazar. Arayüz İngilizceyse varsayılan İngilizce yazımdır; Türkçe arayüzde `12.500` on iki bin beş yüz okunmaya devam eder.
+- **Tek okunuşlu yazım sorulmaz:** `1,234,567`, `1.234,5`, aynı sütunda `2,5` yanında `1,125`. `1,234,567` eskiden geçersiz sayılıp satır atlanıyordu.
+- **Karışık sütun uyarılır:** aynı sütunda `12.500` ve `12,500` birlikteyse biri mutlaka yanlış okunur; uyarı çıkar ve seçim yapılsa da toplam kesin sayılmaz.
+- **Okunan toplam görünür:** döküm özetinde okunan satır ve saat toplamı yazar (önizleme).
+- **MCP:** dökümle çalışan araçların yanıtında `sayi_yazimi` alanı (`secilen`, `kaynak`, `belirsiz`, `karisik`, `toplam_kesin`) ve `satir_toplami`, `saat_toplami`; seçim `sayi_yazimi: "tr" | "en"` parametresiyle (`dokumden_kalibre_et` ve `ekip.dokum`).
+- **English.** Ambiguous numbers in a report (`12,500`) are no longer silently read as Turkish decimals: the tool says which format it used, offers two buttons to change it, and marks the total as not certain until you choose. With the English interface the default is the English format.
+
 ## 0.1.4 · 24 Aralık 2026
 
 - **MCP araç açıklamaları İngilizce.** Yapay zekâ aracı açıklamaya bakarak seçer; İngilizce kullanan da ne yaptığını görür. Araç adları ve yanıt dili (`dil`) değişmedi.
