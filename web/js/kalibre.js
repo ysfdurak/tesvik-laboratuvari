@@ -18,16 +18,29 @@ const ADLAR = {
   zor: ['zor', 'zorpay', 'zorsatir', 'zorsatirsayisi', 'zororan', 'hard', 'hardshare', 'hardlines'],
 };
 /**
+ * Eksi yazımları (ortak kural K3 eki): "250-", "−250" (U+2212), bitişik "–250", "(250)", "(-250)", "1.250,50- TL" → "-250" ailesi.
+ * Hücrenin tamamı sayı değilse ("10-20", "250-A", "0212-250", "-250-") olduğu gibi döner.
+ */
+const PARA = '(?:₺|TL|TRY|\\$|€|USD|EUR)', EKSI = '(?:[-\\u2010\\u2011\\u2212\\ufe63\\uff0d]|[\\u2012\\u2013](?=\\S))', SONEKSI = '(?:\\s*[-\\u2010\\u2011\\u2212\\ufe63\\uff0d]|(?<!\\s)[\\u2012\\u2013])';
+const EKSILI = new RegExp(`^(\\()?\\s*${PARA}?\\s*(${EKSI})?\\s*${PARA}?\\s*(\\d[\\d.,]*(?:e[-+]?\\d+)?|[.,]\\d+)\\s*${PARA}?(${SONEKSI})?\\s*${PARA}?\\s*(\\))?$`, 'i');
+export function eksiDuzle(v) {
+  if (typeof v !== 'string') return v;
+  const m = EKSILI.exec(v.trim()); if (!m) return v;
+  const [, ac, bas, sayi, son, kapa] = m;
+  return !ac !== !kapa || (son && (bas || ac)) || !(ac || bas || son) ? v : '-' + sayi;
+}
+/**
  * Bir sayı sütunu, ortak çözücüyle (ice-aktarma.js): tek okunuşlu yazım olduğu gibi okunur ("1,234,567", "1.234,5", "2,5");
  * aynı sütundaki tek okunuşlu hücre belirsiz olanı çözer ("2,5" yanında "1,125" = 1,125). Geriye kalan iki anlamlı hücre
  * (tek ayraç + üç hane: "12,500", "12.500") seçilen yazımla okunur ve SAYILIR: çağıran bunu kullanıcıya söyler (ortak kural K3).
  * yazim: 'tr' (12.500 = on iki bin beş yüz) ya da 'en' (12,500 = on iki bin beş yüz).
  */
 function sutunOku(hucreler, yazim) {
-  let adet = 0, ornek = null;
+  let adet = 0, ornek = null, okunamayan = 0, okunamayanOrnek = null;
   const ilk = {};
-  const degerler = sutunuCoz(hucreler, null).map((r, i) => {
+  const degerler = sutunuCoz(hucreler.map(eksiDuzle), null).map((r, i) => {
     if (r.durum === 'sayi') return r.deger;
+    if (r.durum === 'gecersiz') { okunamayan++; if (okunamayanOrnek == null) okunamayanOrnek = String(hucreler[i]).trim().slice(0, 40); }
     if (r.durum !== 'belirsiz') return NaN;
     const ham = String(hucreler[i]).trim(), c = ham.includes(',') ? ',' : '.';
     const tr = r.adaylar[c === '.' ? 1 : 0], en = r.adaylar[c === ',' ? 1 : 0];
@@ -36,7 +49,7 @@ function sutunOku(hucreler, yazim) {
   });
   // İki ayraç da iki anlamlı hücrede geçiyorsa sütun karışıktır: hangi yazım seçilirse seçilsin biri ondalık okunur
   const karisik = ilk['.'] && ilk[','] ? [ilk['.'], ilk[',']].sort((a, b) => a.i - b.i).map(x => x.ham) : null;
-  return { degerler, adet, ornek, karisik };
+  return { degerler, adet, ornek, karisik, okunamayan, okunamayanOrnek };
 }
 
 // rows: dizi dizileri (ilk anlamlı satır başlık). Dönüş: { kayitlar, sutunlar, eksik, sayiYazimi }
@@ -55,17 +68,19 @@ export function dokumOku(rows, secenek = {}) {
     if (sut.kisi != null && sut.satir != null && sut.saat != null) {
       const zorBaslik = sut.zor != null ? bas[sut.zor] : '';
       const veri = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim());
-      const sayiYazimi = { secilen: yazim, kaynak: secim ? 'kullanici' : 'dil', belirsiz: [], karisik: [] }, say = {};
+      const sayiYazimi = { secilen: yazim, kaynak: secim ? 'kullanici' : 'dil', belirsiz: [], karisik: [] }, say = {}, okunamayan = [];
       for (const k of ['satir', 'saat', 'hata', 'zor']) {
         if (sut[k] == null) continue;
         const o = sutunOku(veri.map(r => r[sut[k]]), yazim), baslik = String(R[h][sut[k]]);
         say[k] = o.degerler;
         if (o.adet) sayiYazimi.belirsiz.push({ sutun: k, baslik, adet: o.adet, ...o.ornek });
+        // Satır ve saatte okunamayan hücre satırı düşürür ve "atlanan"da sayılır; hata ve zor sütununda satır kalır, ayrıca söylenir
+        if (o.okunamayan && (k === 'hata' || k === 'zor')) okunamayan.push({ baslik, n: o.okunamayan, ornek: o.okunamayanOrnek });
         if (o.karisik) sayiYazimi.karisik.push({ sutun: k, baslik, ornekler: o.karisik });
       }
       const kayitlar = veri.map((r, i) => ({ kisi: String(r[sut.kisi]).trim(), donem: sut.donem != null ? String(r[sut.donem] ?? '') : '', satir: say.satir[i], saat: say.saat[i],
         hata: say.hata ? say.hata[i] : NaN, zor: say.zor ? say.zor[i] : NaN }));
-      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [], sayiYazimi };
+      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [], sayiYazimi, okunamayan };
     }
   }
   const eksik = []; const bas = (R[0] || []).map(sade);
@@ -84,6 +99,7 @@ export function kalibreEt(okunan, secenek = {}) {
   const yazim = okunan.sayiYazimi || { secilen: 'tr', kaynak: 'dil', belirsiz: [], karisik: [] };
   if (yazim.belirsiz.length) { const b = yazim.belirsiz[0]; uyari.push({ kod: yazim.kaynak === 'kullanici' ? 'sayiYazimiSecildi' : 'sayiYazimi', sutun: yazim.belirsiz.map(x => x.baslik).join(', '), ornek: b.ornek, tr: b.tr, en: b.en, yazim: yazim.secilen }); }
   for (const k of yazim.karisik) uyari.push({ kod: 'karisikYazim', sutun: k.baslik, a: k.ornekler[0], b: k.ornekler[1] });
+  for (const k of okunan.okunamayan || []) uyari.push({ kod: 'okunamayanYazim', sutun: k.baslik, n: k.n, a: k.ornek });
   const toplamKesin = !yazim.karisik.length && !(yazim.belirsiz.length && yazim.kaynak !== 'kullanici');
   const atlanan = (okunan.kayitlar || []).length - kayit.length; if (atlanan) uyari.push({ kod: 'atlanan', n: atlanan });
   const gr = new Map();

@@ -105,6 +105,7 @@ function yazimMetni(k, dil) {
     if (w.kod === 'sayiYazimi') o.push(t(dil, 'uyari.sayiYazimi', { sutun: w.sutun, ornek: w.ornek, tr: s(w.tr), en: s(w.en), yazim: t(dil, 'e.yazimAd')[w.yazim] }) + (dil === 'en' ? ' Ask the user, then pass sayi_yazimi: "tr" or "en".' : ' Kullanıcıya sor, sonra sayi_yazimi: "tr" ya da "en" ver.'));
     else if (w.kod === 'sayiYazimiSecildi') o.push(t(dil, 'uyari.sayiYazimiSecildi', { sutun: w.sutun, ornek: w.ornek, stil: t(dil, 'e.yazimStil')[w.yazim], deger: s(w[w.yazim]) }));
     else if (w.kod === 'karisikYazim') o.push(t(dil, 'uyari.karisikYazim', { sutun: w.sutun, a: w.a, b: w.b }));
+    else if (w.kod === 'okunamayanYazim') o.push(t(dil, 'uyari.okunamayanYazim', { sutun: w.sutun, n: w.n, a: w.a }));
   }
   if (!o.length) return '';
   const toplam = t(dil, 'e.okunanToplam', { satir: bicim(dil, k.satirToplami, 0), saat: bicim(dil, k.saatToplami, 1) }) + (k.toplamKesin === false ? ' ' + t(dil, 'e.kesinDegil') : '');
