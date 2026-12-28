@@ -1,13 +1,16 @@
 # Sürüm notları
 
-## Sıradaki sürüm (yayımlanmadı)
+## 0.2.0 · 28 Aralık 2026
 
-- **Dökümde sayı yazımı sorulur.** İngilizce binlik yazımı (`12,500`) her zaman Türkçe yazımla on iki buçuk okunuyordu: satır toplamı binde bire düşüyor, hız alt sınıra dayanıyor, uyarı çıkmıyordu. Artık iki anlamlı sütunda (tek ayraç ve üç hane: `12,500`, `12.500`) araç hangi yazımla okuduğunu söyler: "Sayı yazımını seç" uyarısı ve iki düğme (Türkçe (1.250,50) · İngilizce (1,250.50)), Kıyas'taki soruyla aynı. Seçene kadar okunan toplamın yanında "Kesin değil" yazar. Arayüz İngilizceyse varsayılan İngilizce yazımdır; Türkçe arayüzde `12.500` on iki bin beş yüz okunmaya devam eder.
-- **Tek okunuşlu yazım sorulmaz:** `1,234,567`, `1.234,5`, aynı sütunda `2,5` yanında `1,125`. `1,234,567` eskiden geçersiz sayılıp satır atlanıyordu.
-- **Karışık sütun uyarılır:** aynı sütunda `12.500` ve `12,500` birlikteyse biri mutlaka yanlış okunur; uyarı çıkar ve seçim yapılsa da toplam kesin sayılmaz.
-- **Okunan toplam görünür:** döküm özetinde okunan satır ve saat toplamı yazar (önizleme).
-- **MCP:** dökümle çalışan araçların yanıtında `sayi_yazimi` alanı (`secilen`, `kaynak`, `belirsiz`, `karisik`, `toplam_kesin`) ve `satir_toplami`, `saat_toplami`; seçim `sayi_yazimi: "tr" | "en"` parametresiyle (`dokumden_kalibre_et` ve `ekip.dokum`).
-- **English.** Ambiguous numbers in a report (`12,500`) are no longer silently read as Turkish decimals: the tool says which format it used, offers two buttons to change it, and marks the total as not certain until you choose. With the English interface the default is the English format.
+- **Dökümde iki türlü okunabilen sayı sorulur.** `12,500` on iki buçuk mu, on iki bin beş yüz mü? Araç hangi yazımla okuduğunu söyler, iki düğmeyle değiştirirsin; seçene kadar toplamın yanında "Kesin değil" yazar. Türkçe ekranda `12.500` on iki bin beş yüz okunmaya devam eder, İngilizce ekranda varsayılan İngilizce yazımdır.
+- **`1,234,567` artık okunur;** eskiden satır atlanıyordu. Aynı sütunda `12.500` ve `12,500` karışıksa uyarı çıkar.
+- **Hata sütununda `250-`, `−250` ve `(250)` eksi okunur.** Eskiden uyarı vermeden 0 sayılıyordu. Okunamayan hücreler (`10-20` gibi) sayısı ve örneğiyle yazar.
+- **Okunan toplam görünür:** döküm özetinde satır ve saat toplamı var; kendi raporunla karşılaştır.
+- **MCP:** yanıtta `sayi_yazimi`, `satir_toplami`, `saat_toplami`; seçim `sayi_yazimi: "tr" | "en"`.
+
+**Eski dosyalarında ne değişir?** Kaydettiğin kurallar, tarif dosyaları ve tip sayıları aynı sonucu verir. Aynı dökümü yeniden yüklersen, yukarıdaki yazımlar varsa kişi hızı ve prim farklı çıkabilir; yeni toplamı raporunla karşılaştır.
+
+- **English.** Numbers that can be read two ways (`12,500`) are no longer guessed silently: the tool says which format it used and offers two buttons. `1,234,567` is read, and `250-` in the error column is read as negative instead of counting as 0. Cells that cannot be read are listed. Saved rules and recipes give the same result; loading the same report again may change speeds and bonuses.
 
 ## 0.1.4 · 24 Aralık 2026
 
