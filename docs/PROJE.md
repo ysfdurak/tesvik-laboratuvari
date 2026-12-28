@@ -117,6 +117,8 @@ Efor maliyetinin bu biçimi bir şeyi kolay anlatır: satır başı `w` ₺ öde
 
 **Modelin kendisi de bu ölçüyle sınanır** (22 Aralık 2026, `tests/core.test.mjs`): eşiksiz 0,30 ₺ prim çıktıyı yaklaşık %15, 0,50 ₺ yaklaşık %29 artırıyor; Lazear'ın çalışma raporu (NBER 5672) neyin sabit tutulduğuna göre %20-36 veriyor. İki sınır: model işe giriş çıkışı (seçilme etkisini) hesaplamaz, tempo tavanı (1,3) yüzünden çıktı artışı da %50'yi geçemez. Prim çok yükseldiğinde sonuç bu tavanın sonucudur, bir ölçüm değil.
 
+**Denklemle de sınanır** (29 Aralık 2026): doğrusal primde en iyi efor kâğıt üstünde çözülür, `e* = e0 + η·w·L1·(1 − ½·risk·σ)/taban`; eşit bölüşülen ekip priminde teşvik `1/n`'e iner. 1–20 kişilik ekiplerde 30 durumda modelin bulduğu efor denklemden en çok 0,016 ayrılıyor; efor 0,025'lik adımlarla arandığı için beklenen fark bu kadar. Küçük bir sonuç: 10 kişilik ekipte 0,30 ₺ ekip primi eforu en çok 0,012 artırmalı; model bunu 0 gösterir, çünkü adımın yarısından küçük.
+
 **Karşılıklılık:** ekip priminde kişinin alışkanlık eforu ekibin ortalamasına doğru kayar (koşullu işbirliği). Bedavacılar yavaşlarsa çalışkanlar da biraz yavaşlar.
 
 **Hedef yükseltme:** kişi, "gelecek ay da aynı davranırsam eşik yükselir, şu kadar kaybederim" hesabını faydasına ekler. İlk denemede bu kayıp kişinin bir önceki davranışına göre hesaplanıyordu ve hesap döngüye girdi; kişinin **şimdiki** davranışına göre hesaplanınca hedef tutarlı hâle geldi ve denge oturdu.

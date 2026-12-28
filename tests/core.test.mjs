@@ -191,3 +191,17 @@ test('örnek ekip İngilizcede İngilizce adlarla kurulur, parametreler aynıdı
   assert.equal(tr[0].ad, 'Ali'); assert.equal(en[0].ad, 'Chris'); assert.equal(en[60].ad, 'Chris 2');
   assert.deepEqual(en.map(({ ad, ...k }) => k), tr.map(({ ad, ...k }) => k));
 });
+
+test('kapalı formül: en iyi efor kuramın denklemiyle aynı; eşit bölüşülen ekip priminde teşvik 1/n', () => {
+  // Doğrusal prim + karesel çaba maliyeti: e* = e0 + η·w·L1·(1 − ½·risk·σ) / taban (Holmström-Milgrom türü sözleşme, modelin ½·risk·sd biçimiyle).
+  // Eşit bölüşümde her ek satırın 1/n'i kişiye kalır (Holmström 1982). Karşılıklılık kapalı: kuram yalnız kendi çıkarına bakan kişiyi anlatır.
+  const ortam = ortamDuzelt({ isSecimi: false, akilcilik: 1 });
+  for (const n of [1, 2, 5, 10, 20]) for (const w of [0.2, 0.3, 0.5]) for (const tur of ['adet', 'ekip']) {
+    const kisiler = ekipKur(sadece('ortalama', n), 1).map(p => ({ ...p, recip: 0 }));
+    const D = denge(kisiler, kuralDuzelt({ taban: 30000, bloklar: [{ tur, oran: w, esik: 0, olcu: 'ham', ...(tur === 'ekip' ? { paylasim: 'esit' } : {}) }] }), ortam, { tohum: 1 });
+    kisiler.forEach((p, i) => {
+      const L1 = D.P[i].L / D.X[i].e, bek = p.e0 + p.eta * w * L1 * (1 - 0.5 * p.risk * ortam.dalga) / 30000 / (tur === 'ekip' ? n : 1);
+      assert.ok(Math.abs(D.X[i].e - bek) <= 0.02, `${tur} n=${n} w=${w}: model ${D.X[i].e}, formül ${bek.toFixed(3)}`);   // efor adımı 0,025
+    });
+  }
+});
