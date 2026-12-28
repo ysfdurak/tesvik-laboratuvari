@@ -6,7 +6,7 @@ import { TIPLER, OZEN } from './model.js';
 import { kisiDuzelt, ortamDuzelt } from './ekip.js';
 import { kuralDuzelt } from './kural.js';
 import { denge } from './denge.js';
-import { sutunuCoz } from './ice-aktarma.js';
+import { alanSayisiDenetle, sayiCoz, veriSatiriMi, IceAktarmaHatasi, sutunuCoz } from './ice-aktarma.js';
 
 const sade = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
 const ADLAR = {
@@ -54,8 +54,42 @@ function sutunOku(hucreler, yazim) {
   return { degerler, adet, ornek, karisik, okunamayan, okunamayanOrnek };
 }
 
+/**
+ * CSV'de alan sayısı başlıkla tutmayan satırlar (ortak kural K4; paketin alanSayisiDenetle'si). Kaymış olabilen satır alınmaz ve
+ * söylenir. Fazla alan kullanılan sütunların sağındaysa (tırnaksız "geç geldi; izinli" notu) satır sağlamdır, alınır: son kullanılan
+ * sayı sütununun yanındaki hücre metindir; araya alan girseydi o sayı bir sağa kayar, yanında sayı görünürdü.
+ * → { disla: Set(satır dizisi), uyari: [{ kod, … }], kesin }
+ */
+function alanDenetimi(rows, bi, sut, ayrac) {
+  const ham = rows.map(r => r.map(v => (v == null ? '' : String(v)))), sayilar = ['satir', 'saat', 'hata', 'zor'].filter(k => sut[k] != null).map(k => sut[k]), son = Math.max(...Object.values(sut));
+  const sayiMi = v => sayiCoz(eksiDuzle(v)).durum !== 'gecersiz', dolu = v => String(v ?? '').trim() !== '';
+  const saglam = r => sayilar.includes(son) && dolu(r[son + 1]) && !veriSatiriMi([r[son + 1]]) && [sut.satir, sut.saat].every(i => dolu(r[i])) && sayilar.every(i => !dolu(r[i]) || sayiMi(r[i]));
+  const uyari = []; let d, G, fazla;
+  try { d = alanSayisiDenetle(ham, bi, ayrac); G = d.genislik; fazla = d.atlananlar.filter(a => a.neden === 'alan-fazla').map(a => a.satir); }
+  catch (e) {
+    // Satırların çoğu başlıktan geniş (adsız son sütun ya da başlıkta eksik ad): dosya eskisi gibi okunur, sağlam değilse söylenir
+    if (!(e instanceof IceAktarmaHatasi) || e.kod !== 'baslik-uyusmuyor') throw e;
+    G = e.ayrinti.beklenen; fazla = []; for (let i = bi + 1; i < ham.length; i++) if (ham[i].slice(G).some(dolu)) fazla.push(i + 1);
+    const supheli = fazla.filter(s => !saglam(ham[s - 1]));
+    if (supheli.length) return { disla: new Set(), uyari: [{ kod: 'baslikUyusmuyor', n: supheli.length, ilk: supheli[0], beklenen: G }], kesin: false };
+  }
+  const alinan = fazla.filter(s => saglam(ham[s - 1])), al = new Set(alinan);
+  const atla = d ? d.atlananlar.filter(a => !al.has(a.satir)) : [];
+  if (atla.length) uyari.push({ kod: 'alanSayisi', n: atla.length + atla.reduce((t, a) => t + (a.yutulan || 0), 0), ilk: atla[0].satir, beklenen: G });
+  if (alinan.length) uyari.push({ kod: 'fazlaAlan', n: alinan.length, ilk: alinan[0] });
+  // Satır ya da saati de olmayan kısa satır (dip not, toplam) hesaba zaten girmez, "atlanan"da sayılır
+  const kisa = d ? d.doldurulanlar.filter(s => dolu(ham[s - 1][sut.satir]) && dolu(ham[s - 1][sut.saat])) : [];
+  if (kisa.length) uyari.push({ kod: 'alanEksik', n: kisa.length, ilk: kisa[0], beklenen: G });
+  let kesin = !atla.length;
+  for (const u of d ? d.uyarilar : []) {
+    if (u.kod !== 'kayma-supheli' && u.kod !== 'cok-satirli-hucre') continue;
+    uyari.push({ kod: u.kod === 'kayma-supheli' ? 'kayma' : 'cokSatirli', n: u.sayi, ilk: u.ilk }); kesin = false;
+  }
+  return { disla: new Set(atla.map(a => rows[a.satir - 1])), uyari, kesin };
+}
+
 // rows: dizi dizileri (ilk anlamlı satır başlık). Dönüş: { kayitlar, sutunlar, eksik, sayiYazimi }
-// secenek: { dil: arayüz dili ('en' ise varsayılan İngilizce yazım, değilse Türkçe), sayiYazimi: kullanıcının seçimi ('tr' | 'en') }
+// secenek: { csv: { ayrac } (CSV'den geldiyse alan sayısı denetlenir), dil: arayüz dili ('en' ise varsayılan İngilizce yazım, değilse Türkçe), sayiYazimi: kullanıcının seçimi ('tr' | 'en') }
 // sayiYazimi: { secilen, kaynak: 'kullanici' | 'dil', belirsiz: [{ sutun, baslik, adet, ornek, tr, en }], karisik: [{ sutun, baslik, ornekler }] }
 export function dokumOku(rows, secenek = {}) {
   const secim = ['tr', 'en'].includes(secenek.sayiYazimi) ? secenek.sayiYazimi : null, yazim = secim || (secenek.dil === 'en' ? 'en' : 'tr');
@@ -69,7 +103,8 @@ export function dokumOku(rows, secenek = {}) {
     }
     if (sut.kisi != null && sut.satir != null && sut.saat != null) {
       const zorBaslik = sut.zor != null ? bas[sut.zor] : '';
-      const veri = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim());
+      const alan = secenek.csv ? alanDenetimi(rows, rows.indexOf(R[h]), sut, secenek.csv.ayrac) : { disla: new Set(), uyari: [], kesin: true };
+      const veri = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim() && !alan.disla.has(r));
       const sayiYazimi = { secilen: yazim, kaynak: secim ? 'kullanici' : 'dil', belirsiz: [], karisik: [] }, say = {}, okunamayan = [];
       for (const k of ['satir', 'saat', 'hata', 'zor']) {
         if (sut[k] == null) continue;
@@ -82,7 +117,7 @@ export function dokumOku(rows, secenek = {}) {
       }
       const kayitlar = veri.map((r, i) => ({ kisi: String(r[sut.kisi]).trim(), donem: sut.donem != null ? String(r[sut.donem] ?? '') : '', satir: say.satir[i], saat: say.saat[i],
         hata: say.hata ? say.hata[i] : NaN, zor: say.zor ? say.zor[i] : NaN }));
-      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [], sayiYazimi, okunamayan };
+      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [], sayiYazimi, okunamayan, alan: { uyari: alan.uyari, kesin: alan.kesin } };
     }
   }
   const eksik = []; const bas = (R[0] || []).map(sade);
@@ -102,7 +137,8 @@ export function kalibreEt(okunan, secenek = {}) {
   if (yazim.belirsiz.length) { const b = yazim.belirsiz[0]; uyari.push({ kod: yazim.kaynak === 'kullanici' ? 'sayiYazimiSecildi' : 'sayiYazimi', sutun: yazim.belirsiz.map(x => x.baslik).join(', '), ornek: b.ornek, tr: b.tr, en: b.en, yazim: yazim.secilen }); }
   for (const k of yazim.karisik) uyari.push({ kod: 'karisikYazim', sutun: k.baslik, a: k.ornekler[0], b: k.ornekler[1] });
   for (const k of okunan.okunamayan || []) uyari.push({ kod: 'okunamayanYazim', sutun: k.baslik, n: k.n, a: k.ornek });
-  const toplamKesin = !yazim.karisik.length && !(yazim.belirsiz.length && yazim.kaynak !== 'kullanici');
+  const alan = okunan.alan || { uyari: [], kesin: true }; uyari.push(...alan.uyari);
+  const yazimKesin = !yazim.karisik.length && !(yazim.belirsiz.length && yazim.kaynak !== 'kullanici'), toplamKesin = yazimKesin && alan.kesin;
   const atlanan = (okunan.kayitlar || []).length - kayit.length; if (atlanan) uyari.push({ kod: 'atlanan', n: atlanan });
   const gr = new Map();
   for (const k of kayit) { if (!gr.has(k.kisi)) gr.set(k.kisi, []); gr.get(k.kisi).push(k); }
@@ -170,5 +206,5 @@ export function kalibreEt(okunan, secenek = {}) {
     if (fark.hiz < 0.002 && (fark.hata == null || fark.hata < 0.005)) break;
   }
   kisiler = en.kisiler; fark = en.fark;
-  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
+  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
 }

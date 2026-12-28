@@ -3,7 +3,7 @@
 // xlsx için dış kütüphane yok: JSZip ile açılan OOXML parçaları burada okunur (yalnız değerler; biçim ve formül değil).
 // Neden kendi okuyucumuz? npm'deki SheetJS (0.18.5) bilinen açıklar taşıyor; düzeltilmiş sürüm npm'de yok.
 
-import { metinCoz, satirlaraAyir, IceAktarmaHatasi } from './ice-aktarma.js';
+import { metinCoz, satirlariOku, satirlaraAyir, IceAktarmaHatasi } from './ice-aktarma.js';
 
 // Teşvik Laboratuvarı için döküm küçüktür: 20 MB dosya, açılınca 80 MB, 2 milyon hücre.
 export const LIMITS = { fileBytes: 20 * 1024 * 1024, entryBytes: 80 * 1024 * 1024, cells: 2_000_000 };
@@ -12,13 +12,16 @@ export const LIMITS = { fileBytes: 20 * 1024 * 1024, entryBytes: 80 * 1024 * 102
 
 /** Kodlama, ayraç ve ayrıştırma ortak paketten (ysfdurak.com/sablonlar/ice-aktarma); burada yeniden yazılmaz. */
 export function readCsv(bytes, name = 'csv') {
-  let t;
-  try { t = satirlaraAyir(metinCoz(bytes).metin); } catch (e) {
+  let t, metin = '';
+  try { metin = metinCoz(bytes).metin; t = satirlariOku(metin); } catch (e) {
     if (!(e instanceof IceAktarmaHatasi)) throw e;
-    const code = e.kod === 'bos' ? 'empty' : 'notTable';
-    throw Object.assign(new Error(code), { code });
+    // Kapanmayan tırnak dosyanın son satırındaysa yutulan satır yoktur, dosya okunur
+    const satir = e.kod === 'kapanmayan-tirnak' ? e.ayrinti.dosyaSatiri : 0;
+    if (satir && !metin.split(/\r\n|\r|\n/).slice(satir).some(s => s.trim())) t = satirlaraAyir(metin);
+    else { const code = { bos: 'empty', 'kapanmayan-tirnak': 'tirnak', kodlama: 'kodlama' }[e.kod] || 'notTable'; throw Object.assign(new Error(code), { code, satir }); }
   }
-  return { sheets: [{ name, rows: t.satirlar.map(r => r.map(v => (v === '' ? null : v))) }], delimiter: t.ayrac };
+  // csv: alan sayısı denetimi başlığı bulan yerde (kalibre.js › dokumOku) yapılır
+  return { sheets: [{ name, rows: t.satirlar.map(r => r.map(v => (v === '' ? null : v))), csv: { ayrac: t.ayrac } }], delimiter: t.ayrac };
 }
 
 /* ---------------------------------------------------------------- XLSX */

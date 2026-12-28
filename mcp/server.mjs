@@ -40,7 +40,7 @@ async function yeniDosya(p) {
 }
 const text = s => ({ content: [{ type: 'text', text: s }] });
 // Dökümle çalışan araçlar sayı yazımı belirsizliğini alan olarak da döndürür (K3): metni okumayan istemci de toplamın kesin olmadığını görür
-const yanit = (e, s) => (e && e.kalibre ? { ...text(s), structuredContent: { sayi_yazimi: { ...e.kalibre.sayiYazimi, toplam_kesin: e.kalibre.toplamKesin }, satir_toplami: e.kalibre.satirToplami, saat_toplami: e.kalibre.saatToplami } } : text(s));
+const yanit = (e, s) => (e && e.kalibre ? { ...text(s), structuredContent: { sayi_yazimi: { ...e.kalibre.sayiYazimi, toplam_kesin: e.kalibre.toplamKesin }, satir_toplami: e.kalibre.satirToplami, saat_toplami: e.kalibre.saatToplami, okuma: e.kalibre.okuma } } : text(s));
 
 // Ortak girdi şemaları
 // Bilinmeyen alan ve aralık dışı değer reddedilir: önceden sessizce varsayılana dönüyor, sonuç başka bir kuralınmış gibi
@@ -73,6 +73,9 @@ const DIL = z.enum(['tr', 'en']).optional();
 
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
 const dokumOnbellek = new Map();
+// Alan sayısı uyarıları (ortak kural K4) web ekranındaki cümlelerle; hata da kod değil cümle olarak döner
+const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli'];
+const hataCumlesi = (x, dil) => (x && x.code && t(dil, 'hataKod.' + x.code) !== 'hataKod.' + x.code ? new Error(t(dil, 'hataKod.' + x.code, { satir: x.satir || '' })) : x);
 async function ekipOf(e, dil) {
   if (!e) return { ekip: { dil } };
   if (e.dokum) {
@@ -80,16 +83,19 @@ async function ekipOf(e, dil) {
     const bugun = e.dokum.bugunku_kural ? kuralOf(e.dokum.bugunku_kural, dil) : { bloklar: [] };
     const anahtar = JSON.stringify([real, st.mtimeMs, bugun, e.dokum.takma_ad !== false, dil, e.dokum.sayi_yazimi || null]);
     if (!dokumOnbellek.has(anahtar)) {
-      const wb = await readWorkbook(new Uint8Array(await fs.readFile(real)), path.basename(real), JSZip);
+      const wb = await readWorkbook(new Uint8Array(await fs.readFile(real)), path.basename(real), JSZip).catch(x => { throw hataCumlesi(x, dil); });
       let okunan = null, eksik = [];
-      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
+      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi, csv: s.csv }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw new Error(`Dökümde gerekli sütunlar bulunamadı / required columns not found: ${eksik.join(', ') || 'kisi, satir, saat'}`);
       // Gözlenen kişi değerleri (MCP turu 4c): kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın.
       // Sıra kalibreEt ile aynı: süzülen kayıtlarda kişinin ilk göründüğü sıra.
       const gr = new Map();
       for (const k of okunan.kayitlar) if (k.satir >= 0 && k.saat > 0) { const g = gr.get(k.kisi) || { S: 0, H: 0, E: 0, hata: false }; g.S += k.satir; g.H += k.saat; if (Number.isFinite(k.hata)) { g.E += k.hata; g.hata = true; } gr.set(k.kisi, g); }
       const gozlenen = [...gr.values()].map(g => ({ hiz: g.S / g.H, hata: g.hata && g.S > 0 ? g.E / g.S * 1000 : null }));
-      dokumOnbellek.set(anahtar, { ...kalibreEt(okunan, { kural: bugun, takmaAd: e.dokum.takma_ad !== false, dil }), gozlenen });
+      let c; try { c = kalibreEt(okunan, { kural: bugun, takmaAd: e.dokum.takma_ad !== false, dil }); } catch (x) { throw hataCumlesi(x, dil); }
+      const alinmayan = c.rapor.uyari.find(u => u.kod === 'alanSayisi');
+      c.rapor.okuma = { alinmayan_satir: alinmayan ? alinmayan.n : 0, uyarilar: c.rapor.uyari.filter(u => ALAN_UYARI.includes(u.kod)).map(u => t(dil, 'uyari.' + u.kod, u)) };
+      dokumOnbellek.set(anahtar, { ...c, gozlenen });
     }
     const c = dokumOnbellek.get(anahtar);
     return { ekip: { kisiler: c.kisiler }, ortam: c.ortam, kalibre: c.rapor, gozlenen: c.gozlenen };
@@ -105,10 +111,11 @@ function yazimMetni(k, dil) {
     if (w.kod === 'sayiYazimi') o.push(t(dil, 'uyari.sayiYazimi', { sutun: w.sutun, ornek: w.ornek, tr: s(w.tr), en: s(w.en), yazim: t(dil, 'e.yazimAd')[w.yazim] }) + (dil === 'en' ? ' Ask the user, then pass sayi_yazimi: "tr" or "en".' : ' Kullanıcıya sor, sonra sayi_yazimi: "tr" ya da "en" ver.'));
     else if (w.kod === 'sayiYazimiSecildi') o.push(t(dil, 'uyari.sayiYazimiSecildi', { sutun: w.sutun, ornek: w.ornek, stil: t(dil, 'e.yazimStil')[w.yazim], deger: s(w[w.yazim]) }));
     else if (w.kod === 'karisikYazim') o.push(t(dil, 'uyari.karisikYazim', { sutun: w.sutun, a: w.a, b: w.b }));
+    else if (ALAN_UYARI.includes(w.kod)) o.push(t(dil, 'uyari.' + w.kod, w));
     else if (w.kod === 'okunamayanYazim') o.push(t(dil, 'uyari.okunamayanYazim', { sutun: w.sutun, n: w.n, a: w.a }));
   }
   if (!o.length) return '';
-  const toplam = t(dil, 'e.okunanToplam', { satir: bicim(dil, k.satirToplami, 0), saat: bicim(dil, k.saatToplami, 1) }) + (k.toplamKesin === false ? ' ' + t(dil, 'e.kesinDegil') : '');
+  const toplam = t(dil, 'e.okunanToplam', { satir: bicim(dil, k.satirToplami, 0), saat: bicim(dil, k.saatToplami, 1) }) + (k.toplamKesin === false ? ' ' + t(dil, k.kesinDegil || 'e.kesinDegil') : '');
   return `> ${o.join('\n> ')}\n> ${toplam}\n\n`;
 }
 function kalibreMetni(k, dil) {
@@ -236,8 +243,8 @@ server.registerTool('dokumden_kalibre_et', {
 }, async a => {
   const dil = a.dil || 'tr', e = await ekipOf({ dokum: { dosya: a.dosya, bugunku_kural: a.bugunku_kural, takma_ad: a.takma_ad, sayi_yazimi: a.sayi_yazimi } }, dil), T = METIN[dil];
   const k = e.kalibre, o = [kalibreMetni(k, dil).trim(), '', `${dil === 'en' ? 'Types' : 'Tipler'}: ${Object.entries(k.tipler).map(([t, n]) => `${T.tip[t]} ${n}`).join(', ')}`];
-  const notlar = k.uyari.filter(u => !/Yazim/.test(u.kod));   // sayı yazımı uyarıları yukarıda tam metinle yazıldı
-  if (notlar.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${notlar.map(u => u.kod + (u.n ? ' ' + u.n : '')).join(', ')}`);
+  const notlar = k.uyari.filter(u => !/Yazim/.test(u.kod) && !ALAN_UYARI.includes(u.kod));   // öbür uyarılar yukarıda yazıldı
+  if (notlar.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${notlar.map(u => t(dil, 'uyari.' + u.kod, u)).join(' ')}`);
   const G = e.gozlenen || [], g1 = (x, d) => x == null || !Number.isFinite(x) ? '—' : x.toFixed(d);
   o.push('', dil === 'en'
     ? 'Observed = from the report (lines per hour, errors per 1,000 lines). Model v/k = fitted type parameters (easy lines per hour at normal effort, errors per 1,000 at normal care); a careful person has a higher k than observed because they work with more care. To say who is fast or makes errors, use the observed columns.'

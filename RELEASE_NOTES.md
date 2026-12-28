@@ -1,5 +1,16 @@
 # Sürüm notları
 
+## 0.2.1 · 28 Aralık 2026
+
+- **Not sütunu boş dökümler okunuyor.** Son sütunu çoğunlukla boş, saati `40,5` gibi yazılmış CSV'de araç "Gerekli sütun bulunamadı" diyordu.
+- **Kayan satır söylenir.** Alan sayısı başlıkla tutmayan satır (tırnaksız `1,000` gibi) eskiden uyarısız yanlış okunuyordu: 1000 satır 1 oluyordu. Artık alınmaz; kaç satır olduğu ve ilk örneğin yeri yazar, toplamın yanında "Kesin değil" çıkar.
+- **Notta fazla `;` varsa** satır yine alınır, yalnız söylenir. Kapanmayan tırnak satır yutuyorsa dosya okunmaz, hangi satırda açıldığı yazar.
+- **MCP:** yanıtta `okuma` (`alinmayan_satir`, `uyarilar`); hatalar ve notlar kod değil cümle.
+
+**Eski dosyalarında ne değişir?** Kurallar, tarif dosyaları ve tip sayıları aynı sonucu verir. Aynı dökümü yeniden yüklersen yalnız kaymış satırı olan dosyada sayı değişir.
+
+- **English.** Reports with a mostly empty last column and decimal commas now load instead of failing with "required column not found". Rows whose number of fields does not match the header are no longer read shifted: they are left out, counted and shown, and the total is marked "not certain". Saved rules and recipes give the same result.
+
 ## 0.2.0 · 28 Aralık 2026
 
 - **Dökümde iki türlü okunabilen sayı sorulur.** `12,500` on iki buçuk mu, on iki bin beş yüz mü? Araç hangi yazımla okuduğunu söyler, iki düğmeyle değiştirirsin; seçene kadar toplamın yanında "Kesin değil" yazar. Türkçe ekranda `12.500` on iki bin beş yüz okunmaya devam eder, İngilizce ekranda varsayılan İngilizce yazımdır.

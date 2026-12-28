@@ -12,7 +12,7 @@ Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için 
 | Kimin için | Prim sistemi tasarlayan operasyon müdürü, İK / ücret uzmanı, ekip lideri |
 | Canlı | https://tesvik.ysfdurak.com |
 | Depo | github.com/ysfdurak/tesvik-laboratuvari · PolyForm Shield 1.0.0 |
-| Durum | 0.2.0 (28 Aralık 2026); güncel durum `DURUM.md`'de. Sunucu, API ve hesap yok |
+| Durum | 0.2.1 (28 Aralık 2026); güncel durum `DURUM.md`'de. Sunucu, API ve hesap yok |
 | Kapsam | 10 kural bloğu, 8 hazır kural, 5 çalışan tipi, 16 açık türü, 7 MCP aracı |
 | Bağlantılar | Proje havuzundaki "oyun kuramı" fikrinin gerçek bir araç olarak karşılığı; "eşitsiz tempo, yük hep aynı kişilere biniyor" derdine doğrudan oturur. Örnek ekip Yıldız Ev & Yaşam toplama ekibi |
 
@@ -338,6 +338,7 @@ Ders: Bu bulguların hiçbirini otomatik test bulmadı. Testler "denge doğru mu
 
 ## 13. Değişiklik günlüğü
 
+- **2026-12-28 · 0.2.1:** Ortak CSV okuyucusu 1.1.0'dan 2.4.0'a geçti. Son sütunu (Not) çoğunlukla boş, saati ondalık virgüllü dökümde ayraç virgül sanılıyor, "sütun bulunamadı" deniyordu. Alan sayısı başlıkla tutmayan satır artık kaymış okunmaz: alınmaz, sayılır, toplam "kesin değil" olur (`kalibre.js` › `alanDenetimi`; `Ali,1,1,000,40` satırında 1000 yerine 1 okunuyordu). Fazla alan kullanılan sütunların sağındaysa (tırnaksız "geç geldi; izinli" notu) satır alınır ve söylenir. MCP yanıtında `okuma` alanı. `tests/alan-sayisi.test.mjs`.
 - **2026-12-28 · 0.2.0:** Dökümde iki türlü okunabilen sayı sorulur, karışık sütun ve okunamayan hücre söylenir, `250-` eksi okunur, okunan toplam görünür; MCP `sayi_yazimi`.
 - **2026-12-24 · 0.1.4:** MCP araç açıklamaları İngilizce (araç adları ve yanıt dili aynı); sürüm eşitliği ve README yer tutucuları testle korunuyor (TSV-04).
 - **2026-12-24 · 0.1.3:** Ücretler brüt etiketli, işveren maliyet katsayısı, asgari ücret notu; MCP'de `kisi_sayisi` → `tabloda_goster`. Belge `PROJE_REHBERI.md` adından `PROJE.md`'ye geçti; veri modeli, maliyet dersi, ölçülen sayılar, değişiklik haritası, sorun giderme ve sözlük eklendi.

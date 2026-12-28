@@ -19,7 +19,7 @@ self.onmessage = async ({ data: m }) => {
     else if (m.tur === 'dokum') {
       const wb = await readWorkbook(new Uint8Array(m.bytes), m.ad, self.JSZip);
       let okunan = null, eksik = [];
-      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, m.secenek); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
+      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { ...m.secenek, csv: s.csv }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw Object.assign(new Error('eksikSutun'), { code: eksik.length ? 'eksikSutun' : 'dokumBos', eksik });
       self.postMessage({ id: m.id, tur: m.tur, sonuc: kalibreEt(okunan, m.secenek) });
     } else if (m.tur === 'ornek') {
@@ -32,6 +32,6 @@ self.onmessage = async ({ data: m }) => {
       self.postMessage({ id: m.id, tur: m.tur, sonuc: '﻿' + satir.join('\r\n') + '\r\n' });
     }
   } catch (e) {
-    self.postMessage({ id: m.id, tur: m.tur, hata: e.code || 'genel', mesaj: String(e && e.message || e).slice(0, 200), eksik: e.eksik || [] });
+    self.postMessage({ id: m.id, tur: m.tur, hata: e.code || 'genel', mesaj: String(e && e.message || e).slice(0, 200), eksik: e.eksik || [], satir: e.satir || 0 });
   }
 };
