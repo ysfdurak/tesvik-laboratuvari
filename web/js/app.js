@@ -32,7 +32,7 @@ let sayac = 0; const bekleyen = new Map();
 worker.onmessage = ({ data }) => { const b = bekleyen.get(data.id); if (!b) return; bekleyen.delete(data.id); S.mesgul--; mesgulCiz(); data.hata ? b.red(data) : b.coz(data.sonuc); };
 function istek(tur, veri, aktar) { const id = ++sayac; S.mesgul++; mesgulCiz(); return new Promise((coz, red) => { bekleyen.set(id, { coz, red }); worker.postMessage({ id, tur, ...veri }, aktar || []); }); }
 function mesgulCiz() { for (const b of [$('dene'), $('dene2')]) { b.disabled = S.mesgul > 0; b.textContent = S.mesgul > 0 ? L('k.calisiyor') : L('k.dene'); } $('durum').textContent = S.mesgul > 0 ? L('k.calisiyor') : ''; }
-function hataMetni(e) { const kod = e && e.hata || 'genel'; return L('hataKod.' + kod, { m: e && e.mesaj || '', s: (e && e.eksik || []).map(x => L('sutunAd.' + x)).join(', ') }); }
+function hataMetni(e) { const kod = e && e.hata || 'genel'; return L('hataKod.' + kod, { m: e && e.mesaj || '', satir: e && e.satir || '', s: (e && e.eksik || []).map(x => L('sutunAd.' + x)).join(', ') }); }
 
 /* ---------------------------------------------------------------- girdi */
 function ekipGirdi() { return S.ekip.mod === 'dokum' && S.ekip.kisiler ? { kisiler: S.ekip.kisiler } : { tipler: S.ekip.tipler, dil: S.lang }; }
@@ -206,10 +206,10 @@ function cizKalibre() {
   const dugme = y && y.belirsiz.length ? ` <span class="yazim">${['tr', 'en'].map(st => `<button type="button" class="link" data-yazim="${st}" aria-pressed="${y.kaynak === 'kullanici' && y.secilen === st}">${esc(L(st === 'tr' ? 'e.yazimTr' : 'e.yazimEn'))}</button>`).join(' ')}</span>` : '';
   const u = r.uyari.map(w => {
     const yazimMi = w.kod === 'sayiYazimi' || w.kod === 'sayiYazimiSecildi';
-    const p = yazimMi ? { sutun: w.sutun, ornek: w.ornek, tr: sayi(w.tr), en: sayi(w.en), yazim: L('e.yazimAd')[w.yazim], stil: L('e.yazimStil')[w.yazim], deger: sayi(w[w.yazim]) } : { n: w.n, sutun: w.sutun, a: w.a, b: w.b };
+    const p = yazimMi ? { sutun: w.sutun, ornek: w.ornek, tr: sayi(w.tr), en: sayi(w.en), yazim: L('e.yazimAd')[w.yazim], stil: L('e.yazimStil')[w.yazim], deger: sayi(w[w.yazim]) } : { n: w.n, sutun: w.sutun, a: w.a, b: w.b, ilk: w.ilk, beklenen: w.beklenen };
     return `<p class="uyari"${yazimMi ? ' data-yazim-uyari' : ''}>${esc(L('uyari.' + w.kod, p))}${yazimMi ? dugme : ''}</p>`;
   }).join('');
-  const toplam = r.satirToplami == null ? '' : `<p class="m0" data-okunan-toplam data-kesin="${r.toplamKesin !== false}">${esc(L('e.okunanToplam', { satir: bicim(S.lang, r.satirToplami, 0), saat: bicim(S.lang, r.saatToplami, 1) }))}${r.toplamKesin === false ? ` <strong>${esc(L('e.kesinDegil'))}</strong>` : ''}</p>`;
+  const toplam = r.satirToplami == null ? '' : `<p class="m0" data-okunan-toplam data-kesin="${r.toplamKesin !== false}">${esc(L('e.okunanToplam', { satir: bicim(S.lang, r.satirToplami, 0), saat: bicim(S.lang, r.saatToplami, 1) }))}${r.toplamKesin === false ? ` <strong>${esc(L(r.kesinDegil || 'e.kesinDegil'))}</strong>` : ''}</p>`;
   el.innerHTML = `<p class="m0">${esc(L('e.kalibreOzet', { n: r.kisiSayisi, k: r.kayitSayisi, donem: L('donem.' + r.donemTuru), hiz: yz(r.uyum.hiz, 1), hata: r.uyum.hata == null ? '—' : yz(r.uyum.hata, 1), tipler }))}</p>${toplam}${u}
     <p class="not">${esc(L('e.kalibreNot'))}</p>
     <div class="tablo" tabindex="0"><table class="kisi"><thead><tr><th>${esc(L('e.ad'))}</th><th>${esc(L('e.tipBaslik'))}</th><th class="say">${esc(L('e.hiz'))}</th><th class="say">${esc(L('e.hataO'))}</th><th>${esc(L('e.kaynak'))}</th></tr></thead><tbody>
