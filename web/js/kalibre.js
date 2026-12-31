@@ -115,7 +115,7 @@ function dipSatirlari(adlar, satir, saat) {
 // İki birim birden yazıyorsa ("Süre (saat/dk)", "Saat (min. 30)") hangisi olduğu bilinmez: bölünmez, söylenir.
 const BIRIM = [[1, /^(saat\p{L}*|sa|hours?|hrs?)$/u], [60, /^(dk|dak|dakika\p{L}*|mins?|minutes?)$/u], [3600, /^(sn|saniye\p{L}*|secs?|seconds?)$/u]];
 function saatBirimi(baslik) {
-  const s = String(baslik ?? '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase().replace(/\u0307/g, ''), w = s.split(/[^\p{L}]+/u).flatMap(x => { const m = /^(s[uü]re(?:si)?|time|duration)(dk|dak|dakika\p{L}*|sn|saniye\p{L}*|min|sec|saat)$/u.exec(x); return m ? [m[1], m[2]] : [x]; });
+  const s = String(baslik ?? '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase().replace(/\u0307/g, ''), w = s.split(/[^\p{L}]+/u).flatMap(x => { const m = /^(s[uü]re(?:si)?|[cç]al[ıi][sş]ma|work|time|duration)(dk|dak|dakika\p{L}*|sn|saniye\p{L}*|mins?|minutes?|secs?|seconds?|saat\p{L}*|hours?)$/u.exec(x); return m ? [m[1], m[2]] : [x]; });
   const b = BIRIM.filter(([, r]) => w.some(x => r.test(x))).map(x => x[0]);
   return { bolen: b.length === 1 ? b[0] : 1, belirsiz: b.length > 1 };
 }

@@ -43,7 +43,7 @@ test('soyadı ya da adı Toplam olan ve toplama rastlantıyla yaklaşan kişi ka
   assert.equal(oku(['Personel', 'Satır', 'Saat'], ...[1, 2, 3, 4].flatMap(() => [['Ali', 500, 40], ['Ayşe Toplam', 500, 40]])).kisiSayisi, 2);
 });
 test('süre birimi: ekli ve bitişik yazım; iki birim yazan başlık bölünmez, söylenir', () => {
-  for (const [b, x] of [['Çalışma Dakikası', 2400], ['Süre dakikası', 2400], ['SureDk', 2400], ['SÜREDK', 2400], ['süre_dakika', 2400], ['WorkMinutes', 2400], ['Süre (saat)', 40]]) yakin(oku(['Kişi', 'Satır', b], ['Ali', 1000, x], ['Can', 1000, x]).saatToplami, 80);
+  for (const [b, x] of [['Çalışma Dakikası', 2400], ['Süre dakikası', 2400], ['SureDk', 2400], ['SÜREDK', 2400], ['süre_dakika', 2400], ['WorkMinutes', 2400], ['WORKMINUTES', 2400], ['workminutes', 2400], ['ÇALIŞMADAKİKASI', 2400], ['WORKHOURS', 40], ['Süre (saat)', 40]]) yakin(oku(['Kişi', 'Satır', b], ['Ali', 1000, x], ['Can', 1000, x]).saatToplami, 80);
   for (const b of ['Süre (saat/dk)', 'Saat (min. 30)', 'Çalışma saati (dk)']) { const r = oku(['Kişi', 'Satır', b], ['Ali', 1000, 40], ['Can', 1000, 40]); yakin(r.saatToplami, 80); assert.ok(kod(r).includes('sureBelirsiz') && !kod(r).includes('sureDakika'), b); assert.deepEqual([r.toplamKesin, r.kesinDegil], [false, 'e.sureBelirsiz']); }
   for (const dil of ['tr', 'en']) for (const k of ['uyari.sureBelirsiz', 'e.sureBelirsiz']) assert.ok(t(dil, k, { sutun: 'y' }) !== k && !t(dil, k, { sutun: 'y' }).includes('{'));
 });
