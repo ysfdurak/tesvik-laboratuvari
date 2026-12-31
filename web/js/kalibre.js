@@ -88,14 +88,37 @@ function alanDenetimi(rows, bi, sut, ayrac) {
   return { disla: new Set(atla.map(a => rows[a.satir - 1])), uyari, kesin };
 }
 
-// Toplam satırı çalışan değildir: "TOPLAM", "Genel Toplam", "Grand Total", "Ortalama"; Excel alt toplamındaki "Ali Toplam" ancak Ali de listedeyse.
-const DIP = new Set(['toplam', 'toplami', 'geneltoplam', 'aratoplam', 'alttoplam', 'total', 'totals', 'grandtotal', 'subtotal', 'sum', 'ortalama', 'genelortalama', 'average', 'mean']);
-function dipSatirlari(adlar) {
-  const S = adlar.map(sade), var_ = new Set(S);
-  return S.map(a => DIP.has(a) || [/^(.+?)(?:toplami?|total)$/].some(r => { const m = r.exec(a); return !!m && var_.has(m[1]); }));
+// Toplam satırı çalışan değildir. Üç kanıt: adın kendisi ("TOPLAM", "GENEL TOPLAM (3 kişi)", "Depo Toplamı", "Shift total"), Excel alt toplamı
+// ("Ali Toplam", Ali de listedeyse) ve sayı (satır ve saat öteki satırların toplamına eşit). Soyadı Toplam olan kişi bu yüzden kalır.
+const DIP = new Set(['toplam', 'toplami', 'toplamlar', 'toplamlari', 'geneltoplam', 'geneltoplamlar', 'aratoplam', 'aratoplamlar', 'alttoplam', 'total', 'totals', 'grandtotal', 'grandtotals', 'subtotal', 'subtotals', 'sum', 'ortalama', 'genelortalama', 'average', 'mean']);
+const GRUP = /^(depo|vardiya|ekip|takim|bolum|birim|sube|hat|departman|grup|saha|hafta|haftalik|aylik|gunluk|sayfa|rapor|genel|kisi|personel|calisan|warehouse|shift|team|department|dept|site|line|group|week|weekly|month|monthly|day|daily|page|report|overall|employee|staff|section|area)(?![a-z])/;
+const sozcukler = s => String(s ?? '').replace(/\([^)]*\)/g, ' ').split(/[^\p{L}]+/u).map(sade).filter(x => x && !['kisi', 'kisilik', 'people', 'persons', 'employees'].includes(x));
+function dipSatirlari(adlar, satir, saat) {
+  const S = adlar.map(sade), var_ = new Set(S), W = adlar.map(sozcukler), n = adlar.length;
+  const dip = S.map((a, i) => DIP.has(a) || DIP.has(W[i].join('')) || /(?:toplami|toplamlari?)$/.test(a) || [/^(.+?)(?:toplami?|total)$/].some(r => { const m = r.exec(a); return !!m && var_.has(m[1]); })
+    || (W[i].length > 1 && /^(toplam|totals?)$/.test(W[i][W[i].length - 1]) && GRUP.test(W[i][0])));
+  const sayi = i => Number.isFinite(satir[i]) && Number.isFinite(saat[i]) && satir[i] > 0 && saat[i] > 0;
+  // Öteki satırların ya da son toplam satırından beri gelenlerin toplamı mı? Yuvarlanmış saat için satır başına 0,05 pay
+  const esit = (i, pay) => {
+    const bak = l => l.length > 1 && Math.abs(l.reduce((t, k) => t + (satir[k] || 0), 0) - satir[i]) < 0.5 && Math.abs(l.reduce((t, k) => t + (saat[k] || 0), 0) - saat[i]) <= pay * l.length;
+    const oteki = []; for (let k = 0; k < n; k++) if (k !== i && !dip[k]) oteki.push(k);
+    const blok = []; for (let k = i - 1; k >= 0 && !dip[k]; k--) blok.push(k);
+    return bak(oteki) || bak(blok);
+  };
+  const aday = new Map(); S.forEach((a, i) => { if (!dip[i] && (!a || W[i].some(w => /^(toplam|totals?|genel|hepsi|tumu|tum|overall|all)$/.test(w)))) aday.set(a, [...(aday.get(a) || []), i]); });
+  for (const l of aday.values()) if (l.every(i => sayi(i) && esit(i, 0.05))) l.forEach(i => { dip[i] = true; });
+  // Adı hiçbir şey söylemeyen son satır ("DEPO 1"): en az üç satırın toplamına kuruşu kuruşuna eşitse
+  const kalan = dip.filter(x => !x).length, son = n - 1; if (kalan > 3 && !dip[son] && sayi(son) && S.indexOf(S[son]) === son && esit(son, 1e-6)) dip[son] = true;
+  return dip;
 }
-// Süre sütununun birimi başlıkta yazar: "Süre (dk)", "Minutes". Yazmıyorsa saattir.
-const saatBolen = b => { const s = String(b ?? '').toLowerCase().replace(/\u0307/g, ''), var_ = l => new RegExp(`(^|[^\\p{L}])(${l})(?![\\p{L}])`, 'u').test(s); return var_('dk|dakika|min|mins|minute|minutes') ? 60 : var_('sn|saniye|sec|secs|second|seconds') ? 3600 : 1; };
+// Süre sütununun birimi başlıkta yazar: "Süre (dk)", "Çalışma Dakikası", "SureDk", "Minutes". Yazmıyorsa saattir.
+// İki birim birden yazıyorsa ("Süre (saat/dk)", "Saat (min. 30)") hangisi olduğu bilinmez: bölünmez, söylenir.
+const BIRIM = [[1, /^(saat\p{L}*|sa|hours?|hrs?)$/u], [60, /^(dk|dak|dakika\p{L}*|mins?|minutes?)$/u], [3600, /^(sn|saniye\p{L}*|secs?|seconds?)$/u]];
+function saatBirimi(baslik) {
+  const s = String(baslik ?? '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase().replace(/\u0307/g, ''), w = s.split(/[^\p{L}]+/u).flatMap(x => { const m = /^(s[uü]re(?:si)?|time|duration)(dk|dak|dakika\p{L}*|sn|saniye\p{L}*|min|sec|saat)$/u.exec(x); return m ? [m[1], m[2]] : [x]; });
+  const b = BIRIM.filter(([, r]) => w.some(x => r.test(x))).map(x => x[0]);
+  return { bolen: b.length === 1 ? b[0] : 1, belirsiz: b.length > 1 };
+}
 /**
  * Zor iş payının ölçeği sütunun tamamından anlaşılır, hücre hücre değil: "Zor %" altında 1 yazan yüzde 1'dir, %100 değil.
  * Yüzde biçimli Excel hücresi ise kesir gelir (0,25): başlıkta % varken bütün değerler 1'i geçmiyor ve kesirli değer varsa kesirdir.
@@ -107,11 +130,12 @@ function zorBoleni(degerler, baslik) {
 }
 
 // rows: dizi dizileri (ilk anlamlı satır başlık). Dönüş: { kayitlar, sutunlar, eksik, sayiYazimi }
-// secenek: { csv: { ayrac } (CSV'den geldiyse alan sayısı denetlenir), dil: arayüz dili ('en' ise varsayılan İngilizce yazım, değilse Türkçe), sayiYazimi: kullanıcının seçimi ('tr' | 'en') }
+// secenek: { csv: { ayrac } (CSV'den geldiyse alan sayısı denetlenir), yuzde: read.js'ten yüzde biçimli hücreler (sütun → satır kümesi), dil: arayüz dili ('en' ise varsayılan İngilizce yazım, değilse Türkçe), sayiYazimi: kullanıcının seçimi ('tr' | 'en') }
 // sayiYazimi: { secilen, kaynak: 'kullanici' | 'dil', belirsiz: [{ sutun, baslik, adet, ornek, tr, en }], karisik: [{ sutun, baslik, ornekler }] }
 export function dokumOku(rows, secenek = {}) {
   const secim = ['tr', 'en'].includes(secenek.sayiYazimi) ? secenek.sayiYazimi : null, yazim = secim || (secenek.dil === 'en' ? 'en' : 'tr');
   const R = (rows || []).filter(r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''));
+  const satirNo = new Map(); if (secenek.yuzde) rows.forEach((r, i) => satirNo.set(r, i));
   for (let h = 0; h < Math.min(10, R.length); h++) {
     const bas = R[h].map(sade), sut = {};
     for (const [k, adlar] of Object.entries(ADLAR)) {
@@ -122,7 +146,7 @@ export function dokumOku(rows, secenek = {}) {
     if (sut.kisi != null && sut.satir != null && sut.saat != null) {
       const zorBaslik = sut.zor != null ? bas[sut.zor] : '';
       const alan = secenek.csv ? alanDenetimi(rows, rows.indexOf(R[h]), sut, secenek.csv.ayrac) : { disla: new Set(), uyari: [], kesin: true };
-      const aday = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim() && !alan.disla.has(r)), dip = dipSatirlari(aday.map(r => r[sut.kisi]));
+      const aday = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim() && !alan.disla.has(r)), dip = dipSatirlari(aday.map(r => r[sut.kisi]), ...[sut.satir, sut.saat].map(i => sutunOku(aday.map(r => r[i]), yazim).degerler));
       const veri = aday.filter((r, i) => !dip[i]), nDip = aday.length - veri.length;
       if (nDip) alan.uyari.push({ kod: 'dipSatiri', n: nDip, a: String(aday[dip.indexOf(true)][sut.kisi]).trim().slice(0, 40) });
       const sayiYazimi = { secilen: yazim, kaynak: secim ? 'kullanici' : 'dil', belirsiz: [], karisik: [] }, say = {}, okunamayan = [];
@@ -135,10 +159,15 @@ export function dokumOku(rows, secenek = {}) {
         if (o.okunamayan && (k === 'hata' || k === 'zor')) okunamayan.push({ baslik, n: o.okunamayan, ornek: o.okunamayanOrnek });
         if (o.karisik) sayiYazimi.karisik.push({ sutun: k, baslik, ornekler: o.karisik });
       }
-      const bolen = saatBolen(R[h][sut.saat]);
+      const { bolen, belirsiz } = saatBirimi(R[h][sut.saat]);
+      if (belirsiz) { alan.uyari.push({ kod: 'sureBelirsiz', sutun: String(R[h][sut.saat]) }); alan.kesin = false; }
       if (bolen > 1) { say.saat = say.saat.map(x => x / bolen); alan.uyari.push({ kod: bolen === 60 ? 'sureDakika' : 'sureSaniye', sutun: String(R[h][sut.saat]) }); }
       const zorSayi = /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik);
-      if (say.zor && !zorSayi) { const b = zorBoleni(say.zor, R[h][sut.zor]); if (b > 1) say.zor = say.zor.map(x => x / b); }
+      if (say.zor && !zorSayi) {
+        // Excel'de yüzde biçimli hücre kesir gelir (%100 = 1): biçim bilindiği için ölçek tahmin edilmez
+        const yuzdeli = secenek.yuzde && secenek.yuzde[sut.zor], kesir = veri.map((r, i) => !!yuzdeli && say.zor[i] <= 1 && yuzdeli.has(satirNo.get(r)));
+        const b = zorBoleni(say.zor.filter((x, i) => !kesir[i]), R[h][sut.zor]); if (b > 1) say.zor = say.zor.map((x, i) => (kesir[i] ? x : x / b));
+      }
       const kayitlar = veri.map((r, i) => ({ kisi: String(r[sut.kisi]).trim(), donem: sut.donem != null ? String(r[sut.donem] ?? '') : '', satir: say.satir[i], saat: say.saat[i],
         hata: say.hata ? say.hata[i] : NaN, zor: say.zor ? say.zor[i] : NaN }));
       return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi, eksik: [], sayiYazimi, okunamayan, alan: { uyari: alan.uyari, kesin: alan.kesin } };
@@ -230,5 +259,5 @@ export function kalibreEt(okunan, secenek = {}) {
     if (fark.hiz < 0.002 && (fark.hata == null || fark.hata < 0.005)) break;
   }
   kisiler = en.kisiler; fark = en.fark;
-  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
+  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : alan.uyari.some(u => u.kod === 'sureBelirsiz') ? 'e.sureBelirsiz' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
 }

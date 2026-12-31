@@ -74,7 +74,7 @@ const DIL = z.enum(['tr', 'en']).optional();
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
 const dokumOnbellek = new Map();
 // Alan sayısı uyarıları (ortak kural K4) web ekranındaki cümlelerle; hata da kod değil cümle olarak döner
-const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli', 'dipSatiri', 'sureDakika', 'sureSaniye'];
+const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli', 'dipSatiri', 'sureDakika', 'sureSaniye', 'sureBelirsiz'];
 const hataCumlesi = (x, dil) => (x && x.code && t(dil, 'hataKod.' + x.code) !== 'hataKod.' + x.code ? new Error(t(dil, 'hataKod.' + x.code, { satir: x.satir || '' })) : x);
 async function ekipOf(e, dil) {
   if (!e) return { ekip: { dil } };
@@ -85,7 +85,7 @@ async function ekipOf(e, dil) {
     if (!dokumOnbellek.has(anahtar)) {
       const wb = await readWorkbook(new Uint8Array(await fs.readFile(real)), path.basename(real), JSZip).catch(x => { throw hataCumlesi(x, dil); });
       let okunan = null, eksik = [];
-      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi, csv: s.csv }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
+      for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi, csv: s.csv, yuzde: s.yuzde }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw new Error(`Dökümde gerekli sütunlar bulunamadı / required columns not found: ${eksik.join(', ') || 'kisi, satir, saat'}`);
       // Gözlenen kişi değerleri (MCP turu 4c): kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın.
       // Sıra kalibreEt ile aynı: süzülen kayıtlarda kişinin ilk göründüğü sıra.
