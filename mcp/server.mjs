@@ -74,7 +74,7 @@ const DIL = z.enum(['tr', 'en']).optional();
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
 const dokumOnbellek = new Map();
 // Alan sayısı uyarıları (ortak kural K4) web ekranındaki cümlelerle; hata da kod değil cümle olarak döner
-const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli'];
+const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli', 'dipSatiri', 'sureDakika', 'sureSaniye'];
 const hataCumlesi = (x, dil) => (x && x.code && t(dil, 'hataKod.' + x.code) !== 'hataKod.' + x.code ? new Error(t(dil, 'hataKod.' + x.code, { satir: x.satir || '' })) : x);
 async function ekipOf(e, dil) {
   if (!e) return { ekip: { dil } };

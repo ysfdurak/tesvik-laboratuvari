@@ -12,7 +12,7 @@ Bu belge, projeyi anlatabilmen, savunabilmen ve sorulara cevap verebilmen için 
 | Kimin için | Prim sistemi tasarlayan operasyon müdürü, İK / ücret uzmanı, ekip lideri |
 | Canlı | https://tesvik.ysfdurak.com |
 | Depo | github.com/ysfdurak/tesvik-laboratuvari · PolyForm Shield 1.0.0 |
-| Durum | 0.2.1 (28 Aralık 2026); güncel durum `DURUM.md`'de. Sunucu, API ve hesap yok |
+| Durum | 0.2.2 (1 Ocak 2027); güncel durum `DURUM.md`'de. Sunucu, API ve hesap yok |
 | Kapsam | 10 kural bloğu, 8 hazır kural, 5 çalışan tipi, 16 açık türü, 7 MCP aracı |
 | Bağlantılar | Proje havuzundaki "oyun kuramı" fikrinin gerçek bir araç olarak karşılığı; "eşitsiz tempo, yük hep aynı kişilere biniyor" derdine doğrudan oturur. Örnek ekip Yıldız Ev & Yaşam toplama ekibi |
 

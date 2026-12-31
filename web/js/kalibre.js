@@ -14,7 +14,7 @@ const ADLAR = {
   donem: ['hafta', 'ay', 'donem', 'tarih', 'gun', 'week', 'month', 'period', 'date', 'day'],
   satir: ['satir', 'satirsayisi', 'adet', 'miktar', 'toplanan', 'toplanansatir', 'cikti', 'lines', 'units', 'qty', 'quantity', 'output', 'picks'],
   hata: ['hata', 'hatasayisi', 'yanlis', 'error', 'errors', 'mistakes'],
-  saat: ['saat', 'calismasaati', 'calisilansaat', 'sure', 'hours', 'hour', 'workhours'],
+  saat: ['saat', 'calismasaati', 'calisilansaat', 'sure', 'hours', 'hour', 'workhours', 'dakika', 'calismadakikasi', 'minutes', 'workminutes'],
   zor: ['zor', 'zorpay', 'zorsatir', 'zorsatirsayisi', 'zororan', 'hard', 'hardshare', 'hardlines'],
 };
 /**
@@ -88,6 +88,24 @@ function alanDenetimi(rows, bi, sut, ayrac) {
   return { disla: new Set(atla.map(a => rows[a.satir - 1])), uyari, kesin };
 }
 
+// Toplam satırı çalışan değildir: "TOPLAM", "Genel Toplam", "Grand Total", "Ortalama"; Excel alt toplamındaki "Ali Toplam" ancak Ali de listedeyse.
+const DIP = new Set(['toplam', 'toplami', 'geneltoplam', 'aratoplam', 'alttoplam', 'total', 'totals', 'grandtotal', 'subtotal', 'sum', 'ortalama', 'genelortalama', 'average', 'mean']);
+function dipSatirlari(adlar) {
+  const S = adlar.map(sade), var_ = new Set(S);
+  return S.map(a => DIP.has(a) || [/^(.+?)(?:toplami?|total)$/].some(r => { const m = r.exec(a); return !!m && var_.has(m[1]); }));
+}
+// Süre sütununun birimi başlıkta yazar: "Süre (dk)", "Minutes". Yazmıyorsa saattir.
+const saatBolen = b => { const s = String(b ?? '').toLowerCase().replace(/\u0307/g, ''), var_ = l => new RegExp(`(^|[^\\p{L}])(${l})(?![\\p{L}])`, 'u').test(s); return var_('dk|dakika|min|mins|minute|minutes') ? 60 : var_('sn|saniye|sec|secs|second|seconds') ? 3600 : 1; };
+/**
+ * Zor iş payının ölçeği sütunun tamamından anlaşılır, hücre hücre değil: "Zor %" altında 1 yazan yüzde 1'dir, %100 değil.
+ * Yüzde biçimli Excel hücresi ise kesir gelir (0,25): başlıkta % varken bütün değerler 1'i geçmiyor ve kesirli değer varsa kesirdir.
+ */
+function zorBoleni(degerler, baslik) {
+  const v = degerler.filter(Number.isFinite); if (!v.length) return 1;
+  if (v.some(x => x > 1)) return 100;
+  return /%|yüzde|yuzde|percent/i.test(String(baslik)) && v.every(Number.isInteger) ? 100 : 1;
+}
+
 // rows: dizi dizileri (ilk anlamlı satır başlık). Dönüş: { kayitlar, sutunlar, eksik, sayiYazimi }
 // secenek: { csv: { ayrac } (CSV'den geldiyse alan sayısı denetlenir), dil: arayüz dili ('en' ise varsayılan İngilizce yazım, değilse Türkçe), sayiYazimi: kullanıcının seçimi ('tr' | 'en') }
 // sayiYazimi: { secilen, kaynak: 'kullanici' | 'dil', belirsiz: [{ sutun, baslik, adet, ornek, tr, en }], karisik: [{ sutun, baslik, ornekler }] }
@@ -104,7 +122,9 @@ export function dokumOku(rows, secenek = {}) {
     if (sut.kisi != null && sut.satir != null && sut.saat != null) {
       const zorBaslik = sut.zor != null ? bas[sut.zor] : '';
       const alan = secenek.csv ? alanDenetimi(rows, rows.indexOf(R[h]), sut, secenek.csv.ayrac) : { disla: new Set(), uyari: [], kesin: true };
-      const veri = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim() && !alan.disla.has(r));
+      const aday = R.slice(h + 1).filter(r => String(r[sut.kisi] ?? '').trim() && !alan.disla.has(r)), dip = dipSatirlari(aday.map(r => r[sut.kisi]));
+      const veri = aday.filter((r, i) => !dip[i]), nDip = aday.length - veri.length;
+      if (nDip) alan.uyari.push({ kod: 'dipSatiri', n: nDip, a: String(aday[dip.indexOf(true)][sut.kisi]).trim().slice(0, 40) });
       const sayiYazimi = { secilen: yazim, kaynak: secim ? 'kullanici' : 'dil', belirsiz: [], karisik: [] }, say = {}, okunamayan = [];
       for (const k of ['satir', 'saat', 'hata', 'zor']) {
         if (sut[k] == null) continue;
@@ -115,9 +135,13 @@ export function dokumOku(rows, secenek = {}) {
         if (o.okunamayan && (k === 'hata' || k === 'zor')) okunamayan.push({ baslik, n: o.okunamayan, ornek: o.okunamayanOrnek });
         if (o.karisik) sayiYazimi.karisik.push({ sutun: k, baslik, ornekler: o.karisik });
       }
+      const bolen = saatBolen(R[h][sut.saat]);
+      if (bolen > 1) { say.saat = say.saat.map(x => x / bolen); alan.uyari.push({ kod: bolen === 60 ? 'sureDakika' : 'sureSaniye', sutun: String(R[h][sut.saat]) }); }
+      const zorSayi = /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik);
+      if (say.zor && !zorSayi) { const b = zorBoleni(say.zor, R[h][sut.zor]); if (b > 1) say.zor = say.zor.map(x => x / b); }
       const kayitlar = veri.map((r, i) => ({ kisi: String(r[sut.kisi]).trim(), donem: sut.donem != null ? String(r[sut.donem] ?? '') : '', satir: say.satir[i], saat: say.saat[i],
         hata: say.hata ? say.hata[i] : NaN, zor: say.zor ? say.zor[i] : NaN }));
-      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi: /satir|lines|adet/.test(zorBaslik) && !/pay|oran|share|yuzde|ratio/.test(zorBaslik), eksik: [], sayiYazimi, okunamayan, alan: { uyari: alan.uyari, kesin: alan.kesin } };
+      return { kayitlar, sutunlar: Object.fromEntries(Object.entries(sut).map(([k, i]) => [k, String(R[h][i])])), zorSayi, eksik: [], sayiYazimi, okunamayan, alan: { uyari: alan.uyari, kesin: alan.kesin } };
     }
   }
   const eksik = []; const bas = (R[0] || []).map(sade);
@@ -152,7 +176,7 @@ export function kalibreEt(okunan, secenek = {}) {
     let f = NaN;
     if (zorVar) {
       const zs = ks.filter(k => Number.isFinite(k.zor));
-      const zt = zs.reduce((t, k) => t + (okunan.zorSayi ? k.zor : (k.zor > 1 ? k.zor / 100 : k.zor) * k.satir), 0), st = zs.reduce((t, k) => t + k.satir, 0);
+      const zt = zs.reduce((t, k) => t + (okunan.zorSayi ? k.zor : k.zor * k.satir), 0), st = zs.reduce((t, k) => t + k.satir, 0);
       if (st > 0) f = Math.min(1, zt / st);
     }
     const oranlar = ks.filter(k => k.saat > 0).map(k => k.satir / k.saat), ort = oranlar.reduce((t, x) => t + x, 0) / oranlar.length;
