@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## 0.2.3 · 1 Ocak 2027
+
+- **"Çalışma Dakikası" dakika okunur.** 0.2.2 bu başlığı saat sayıyordu: 4.680 dakika 4.680 saat oluyordu. Başlıkta iki birim varsa ("Süre (saat/dk)") değer saat okunur, çevrilmez ve bu yazar.
+- **Adı farklı toplam satırı da ayrılır.** "Depo Toplamı", "GENEL TOPLAM (3 kişi)" çalışan sayılmaz. Adı anlaşılmayan son satır, ötekilerin toplamına tam eşitse ayrılır ve söylenir; soyadı Toplam olan kişi kalır.
+- **Excel'de yüzde biçimli %100 hücresi %100 okunur.**
+
+**Eski dosyalarında ne değişir?** "Çalışma Dakikası" ya da "Süre dakikası" başlıklı dökümü 0.2.2 ile açtıysan yeniden aç. Ötekiler aynı.
+
+- **English.** "Work minutes" and similar headers are read as minutes (0.2.2 read some of them as hours); a header with two units is reported instead of converted. Total rows such as "Shift total" are recognised, and a percent-formatted 100% cell in Excel means 100 percent.
+
 ## 0.2.2 · 1 Ocak 2027
 
 - **Toplam satırı çalışan sayılmaz.** Dökümün sonundaki "TOPLAM" ve Excel alt toplamları ayrılır, kaç satır olduğu söylenir.
