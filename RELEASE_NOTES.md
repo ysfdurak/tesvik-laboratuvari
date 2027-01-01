@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmadı
+
+- **Aynı kişinin farklı yazımı tek kişi sayılır.** "ALİ YILMAZ", "Ali Yılmaz" ve iki boşluklu "Ali  Yılmaz" üç ayrı çalışan oluyor, hızları ayrı hesaplanıyordu. Artık birleşir ve kaç kişinin adında bu olduğu yazar. "Ali Y." ya da "Ali Yılmazer" ayrı kalır.
+- **English.** Different spellings of the same name (upper/lower case, extra spaces) are counted as one person, and the page says how many.
+
 ## 0.2.3 · 1 Ocak 2027
 
 - **"Çalışma Dakikası" dakika okunur.** 0.2.2 bu başlığı saat sayıyordu: 4.680 dakika 4.680 saat oluyordu. Başlıkta iki birim varsa ("Süre (saat/dk)") değer saat okunur, çevrilmez ve bu yazar.

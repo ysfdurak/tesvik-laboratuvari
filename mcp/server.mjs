@@ -74,7 +74,7 @@ const DIL = z.enum(['tr', 'en']).optional();
 const kuralOf = (k, dil) => typeof k === 'string' ? sablon(k, dil) : kuralDuzelt(k);
 const dokumOnbellek = new Map();
 // Alan sayısı uyarıları (ortak kural K4) web ekranındaki cümlelerle; hata da kod değil cümle olarak döner
-const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli', 'dipSatiri', 'sureDakika', 'sureSaniye', 'sureBelirsiz'];
+const ALAN_UYARI = ['alanSayisi', 'baslikUyusmuyor', 'fazlaAlan', 'alanEksik', 'kayma', 'cokSatirli', 'dipSatiri', 'ayniKisi', 'sureDakika', 'sureSaniye', 'sureBelirsiz'];
 const hataCumlesi = (x, dil) => (x && x.code && t(dil, 'hataKod.' + x.code) !== 'hataKod.' + x.code ? new Error(t(dil, 'hataKod.' + x.code, { satir: x.satir || '' })) : x);
 async function ekipOf(e, dil) {
   if (!e) return { ekip: { dil } };
@@ -87,15 +87,11 @@ async function ekipOf(e, dil) {
       let okunan = null, eksik = [];
       for (const s of wb.sheets.filter(s => !s.hidden)) { const o = dokumOku(s.rows, { dil, sayiYazimi: e.dokum.sayi_yazimi, csv: s.csv, yuzde: s.yuzde }); if (o.kayitlar.length) { okunan = o; break; } eksik = o.eksik; }
       if (!okunan) throw new Error(`Dökümde gerekli sütunlar bulunamadı / required columns not found: ${eksik.join(', ') || 'kisi, satir, saat'}`);
-      // Gözlenen kişi değerleri (MCP turu 4c): kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın.
-      // Sıra kalibreEt ile aynı: süzülen kayıtlarda kişinin ilk göründüğü sıra.
-      const gr = new Map();
-      for (const k of okunan.kayitlar) if (k.satir >= 0 && k.saat > 0) { const g = gr.get(k.kisi) || { S: 0, H: 0, E: 0, hata: false }; g.S += k.satir; g.H += k.saat; if (Number.isFinite(k.hata)) { g.E += k.hata; g.hata = true; } gr.set(k.kisi, g); }
-      const gozlenen = [...gr.values()].map(g => ({ hiz: g.S / g.H, hata: g.hata && g.S > 0 ? g.E / g.S * 1000 : null }));
+      // c.gozlenen: kalibre k'si "normal özende" model hatasıdır, gözlenen hata değil; model ikisini karıştırmasın (MCP turu 4c)
       let c; try { c = kalibreEt(okunan, { kural: bugun, takmaAd: e.dokum.takma_ad !== false, dil }); } catch (x) { throw hataCumlesi(x, dil); }
       const alinmayan = c.rapor.uyari.find(u => u.kod === 'alanSayisi');
       c.rapor.okuma = { alinmayan_satir: alinmayan ? alinmayan.n : 0, uyarilar: c.rapor.uyari.filter(u => ALAN_UYARI.includes(u.kod)).map(u => t(dil, 'uyari.' + u.kod, u)) };
-      dokumOnbellek.set(anahtar, { ...c, gozlenen });
+      dokumOnbellek.set(anahtar, c);
     }
     const c = dokumOnbellek.get(anahtar);
     return { ekip: { kisiler: c.kisiler }, ortam: c.ortam, kalibre: c.rapor, gozlenen: c.gozlenen };
@@ -245,12 +241,12 @@ server.registerTool('dokumden_kalibre_et', {
   const k = e.kalibre, o = [kalibreMetni(k, dil).trim(), '', `${dil === 'en' ? 'Types' : 'Tipler'}: ${Object.entries(k.tipler).map(([t, n]) => `${T.tip[t]} ${n}`).join(', ')}`];
   const notlar = k.uyari.filter(u => !/Yazim/.test(u.kod) && !ALAN_UYARI.includes(u.kod));   // öbür uyarılar yukarıda yazıldı
   if (notlar.length) o.push(`${dil === 'en' ? 'Notes' : 'Notlar'}: ${notlar.map(u => t(dil, 'uyari.' + u.kod, u)).join(' ')}`);
-  const G = e.gozlenen || [], g1 = (x, d) => x == null || !Number.isFinite(x) ? '—' : x.toFixed(d);
+  const g1 = (x, d) => x == null || !Number.isFinite(x) ? '—' : x.toFixed(d);
   o.push('', dil === 'en'
     ? 'Observed = from the report (lines per hour, errors per 1,000 lines). Model v/k = fitted type parameters (easy lines per hour at normal effort, errors per 1,000 at normal care); a careful person has a higher k than observed because they work with more care. To say who is fast or makes errors, use the observed columns.'
     : 'Gözlenen = dökümden (saatte satır, binde hata). Model v/k = ayarlanan tip parametresi (normal eforda saatte kolay satır, normal özende binde hata); titiz kişinin k\'si gözlenenden yüksektir çünkü daha özenli çalışır. Kim hızlı, kimin hatası yüksek sorusunda gözlenen sütunları kullan.');
   o.push('', dil === 'en' ? '| Person | Type | Observed lines/h | Observed errors ‰ | Model v | Model k |' : '| Kişi | Tip | Gözlenen satır/saat | Gözlenen hata ‰ | Model v | Model k |', '|---|---|---:|---:|---:|---:|',
-    ...e.ekip.kisiler.map((p, i) => `| ${p.ad} | ${T.tip[p.tip]} | ${g1(G[i]?.hiz, 1)} | ${g1(G[i]?.hata, 2)} | ${p.v.toFixed(1)} | ${p.k.toFixed(2)} |`));
+    ...e.gozlenen.map(({ kisi: p, hiz, hata }) => `| ${p.ad} | ${T.tip[p.tip]} | ${g1(hiz, 1)} | ${g1(hata, 2)} | ${p.v.toFixed(1)} | ${p.k.toFixed(2)} |`));
   return yanit(e, o.join('\n'));
 });
 

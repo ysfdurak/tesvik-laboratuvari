@@ -181,6 +181,9 @@ export function dokumOku(rows, secenek = {}) {
 const ortanca = a => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return NaN; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const yuzdelik = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
 
+/** Harf büyüklüğü, fazla boşluk ve I/İ/ı farkı kişiyi ayırmaz; başka her harf, rakam ve işaret ayırır ("Ali Y." ile "Ali Yılmaz" iki kişidir). */
+const kisiAnahtari = ad => String(ad).normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr').replace(/ı/g, 'i');
+
 // kayitlar: dokumOku çıktısı; secenek: { kural (bugünkü), ortam, takmaAd, zorSayi }
 export function kalibreEt(okunan, secenek = {}) {
   const kayit = (okunan.kayitlar || []).filter(k => k.satir >= 0 && k.saat > 0);
@@ -193,13 +196,21 @@ export function kalibreEt(okunan, secenek = {}) {
   const alan = okunan.alan || { uyari: [], kesin: true }; uyari.push(...alan.uyari);
   const yazimKesin = !yazim.karisik.length && !(yazim.belirsiz.length && yazim.kaynak !== 'kullanici'), toplamKesin = yazimKesin && alan.kesin;
   const atlanan = (okunan.kayitlar || []).length - kayit.length; if (atlanan) uyari.push({ kod: 'atlanan', n: atlanan });
-  const gr = new Map();
-  for (const k of kayit) { if (!gr.has(k.kisi)) gr.set(k.kisi, []); gr.get(k.kisi).push(k); }
+  // Yazımı farklı aynı ad ("ALİ YILMAZ", "Ali  Yılmaz") tek kişidir; birleşen kişi sayısı söylenir (ad yazılmaz: takma ad açık olabilir)
+  const gr = new Map(), yazimlar = new Map();
+  for (const k of kayit) {
+    const a = kisiAnahtari(k.kisi);
+    if (!gr.has(a)) { gr.set(a, []); yazimlar.set(a, new Set()); }
+    gr.get(a).push(k); yazimlar.get(a).add(k.kisi);
+  }
+  const cokYazim = [...yazimlar.values()].filter(y => y.size > 1).length;
+  if (cokYazim) uyari.push({ kod: 'ayniKisi', n: cokYazim });
   if (!gr.size) throw Object.assign(new Error('dokumBos'), { code: 'dokumBos' });
   if (gr.size > 200) throw Object.assign(new Error('cokKisi'), { code: 'cokKisi' });
   const hataVar = kayit.some(k => Number.isFinite(k.hata)), zorVar = kayit.some(k => Number.isFinite(k.zor));
   const ortam0 = ortamDuzelt(secenek.ortam);
-  const ozet = [...gr.entries()].map(([ad, ks]) => {
+  const ozet = [...gr.values()].map(ks => {
+    const ad = ks[0].kisi.replace(/\s+/g, ' ');
     const S = ks.reduce((t, k) => t + k.satir, 0), H = ks.reduce((t, k) => t + k.saat, 0);
     const E = hataVar ? ks.reduce((t, k) => t + (Number.isFinite(k.hata) ? k.hata : 0), 0) : NaN;
     let f = NaN;
@@ -210,7 +221,7 @@ export function kalibreEt(okunan, secenek = {}) {
     }
     const oranlar = ks.filter(k => k.saat > 0).map(k => k.satir / k.saat), ort = oranlar.reduce((t, x) => t + x, 0) / oranlar.length;
     const cv = oranlar.length >= 4 && ort > 0 ? Math.sqrt(oranlar.reduce((t, x) => t + (x - ort) ** 2, 0) / (oranlar.length - 1)) / ort : NaN;
-    return { ad, S, H, E, f, donem: ks.length, cv, saatDonem: H / ks.length };
+    return { ad, S, H, E, gozlenenHata: S > 0 && ks.some(k => Number.isFinite(k.hata)) ? E / S * 1000 : null, f, donem: ks.length, cv, saatDonem: H / ks.length };
   });
   const zorPay = zorVar ? (() => { const a = ozet.filter(o => Number.isFinite(o.f)); const st = a.reduce((t, o) => t + o.S, 0); return st ? a.reduce((t, o) => t + o.f * o.S, 0) / st : ortam0.zorPay; })() : ortam0.zorPay;
   // dönem uzunluğu: dönem başına saat ≤ 12 gün, ≤ 60 hafta, üstü ay
@@ -259,5 +270,6 @@ export function kalibreEt(okunan, secenek = {}) {
     if (fark.hiz < 0.002 && (fark.hata == null || fark.hata < 0.005)) break;
   }
   kisiler = en.kisiler; fark = en.fark;
-  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : alan.uyari.some(u => u.kod === 'sureBelirsiz') ? 'e.sureBelirsiz' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
+  // Gözlenen değer kişiyle aynı kayıtta döner: çağıran dökümü bir daha gruplayıp sırayla eşlemesin
+  return { kisiler, gozlenen: kisiler.map((kisi, i) => ({ kisi, hiz: hedefHiz[i], hata: ozet[i].gozlenenHata })), ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : alan.uyari.some(u => u.kod === 'sureBelirsiz') ? 'e.sureBelirsiz' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
 }

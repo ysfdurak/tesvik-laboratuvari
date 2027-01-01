@@ -2,7 +2,7 @@
 // web çekirdeğiyle aynı raporu ürettiği.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { rm, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -78,4 +78,29 @@ test('MCP: listele, dene, açıklar, karşılaştır, dökümden kalibre, rapor;
     for (const { name } of (await client.listTools()).tools) { const r = await call(name, { boyle_bir_alan_yok: 1 }); assert.ok(r.err && /boyle_bir_alan_yok.*Geçerli alanlar/s.test(r.text), `${name}: ${r.text.slice(0, 200)}`); }
     assert.match(d.text, /Ekip: 20 kişi \(örnek ekip; ekip verilmedi\)/); assert.match(ozel.text, /Team: 12 people: /);
   } finally { await client.close(); }
+});
+
+test('MCP: farklı yazılan ad birleşince gözlenen hız ve hata kişinin kendi satırında kalır', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'tesvik-ad-')), client = new Client({ name: 'test', version: '1.0.0' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(here, '../mcp/server.mjs'), dir] }));
+  try {
+    // 30 kişi × 4 dönem; her üçüncü kişi dört ayrı yazımla; her beşincinin hatası hiç yazılmamış. Beklenen değer burada, programdan ayrı hesaplanır
+    const beklenen = new Map(), tek = [], cok = [];
+    for (let w = 0; w < 4; w++) for (let i = 0; i < 30; i++) {
+      const ad = `Işıl İnci ${String.fromCharCode(65 + i % 26)}${i}`, satir = 800 + i * 37 + w * 11, saat = 38 + (i + w) % 5, hata = i % 5 === 4 ? null : (i * 3 + w) % 17;
+      const yazim = i % 3 ? ad : [ad, ad.toLocaleUpperCase('tr'), ad.replace(/ /g, '  '), ad.toLocaleLowerCase('tr')][w];
+      const b = beklenen.get(ad) || { S: 0, H: 0, E: 0, var: false }; b.S += satir; b.H += saat; if (hata != null) { b.E += hata; b.var = true; } beklenen.set(ad, b);
+      for (const [l, x] of [[tek, ad], [cok, yazim]]) l.push([x, 'H' + w, satir, hata ?? '', saat].join(';'));
+    }
+    const tablo = async (ad, l, dil) => {
+      await writeFile(path.join(dir, ad), '\uFEFFPersonel;Hafta;Satır;Hata;Saat\r\n' + l.join('\r\n'));
+      const r = await client.callTool({ name: 'dokumden_kalibre_et', arguments: { dosya: path.join(dir, ad), takma_ad: false, dil } });
+      return r.content[0].text.split('\n').filter(x => /^\| Işıl/.test(x));
+    };
+    for (const dil of ['tr', 'en']) {
+      const a = await tablo('tek.csv', tek, dil), b = await tablo('cok.csv', cok, dil);
+      assert.equal(b.length, 30); assert.deepEqual(b, a);
+      for (const s of b) { const [, ad, , hiz, hata] = s.split('|').map(x => x.trim()), x = beklenen.get(ad); assert.deepEqual([ad, hiz, hata], [ad, (x.S / x.H).toFixed(1), x.var ? (x.E / x.S * 1000).toFixed(2) : '—']); }
+    }
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
