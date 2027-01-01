@@ -221,7 +221,7 @@ export function kalibreEt(okunan, secenek = {}) {
     }
     const oranlar = ks.filter(k => k.saat > 0).map(k => k.satir / k.saat), ort = oranlar.reduce((t, x) => t + x, 0) / oranlar.length;
     const cv = oranlar.length >= 4 && ort > 0 ? Math.sqrt(oranlar.reduce((t, x) => t + (x - ort) ** 2, 0) / (oranlar.length - 1)) / ort : NaN;
-    return { ad, S, H, E, f, donem: ks.length, cv, saatDonem: H / ks.length };
+    return { ad, S, H, E, gozlenenHata: S > 0 && ks.some(k => Number.isFinite(k.hata)) ? E / S * 1000 : null, f, donem: ks.length, cv, saatDonem: H / ks.length };
   });
   const zorPay = zorVar ? (() => { const a = ozet.filter(o => Number.isFinite(o.f)); const st = a.reduce((t, o) => t + o.S, 0); return st ? a.reduce((t, o) => t + o.f * o.S, 0) / st : ortam0.zorPay; })() : ortam0.zorPay;
   // dönem uzunluğu: dönem başına saat ≤ 12 gün, ≤ 60 hafta, üstü ay
@@ -270,5 +270,6 @@ export function kalibreEt(okunan, secenek = {}) {
     if (fark.hiz < 0.002 && (fark.hata == null || fark.hata < 0.005)) break;
   }
   kisiler = en.kisiler; fark = en.fark;
-  return { kisiler, ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : alan.uyari.some(u => u.kod === 'sureBelirsiz') ? 'e.sureBelirsiz' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
+  // Gözlenen değer kişiyle aynı kayıtta döner: çağıran dökümü bir daha gruplayıp sırayla eşlemesin
+  return { kisiler, gozlenen: kisiler.map((kisi, i) => ({ kisi, hiz: hedefHiz[i], hata: ozet[i].gozlenenHata })), ortam, rapor: { kisiSayisi: kisiler.length, kayitSayisi: kayit.length, satirToplami: ozet.reduce((t, o) => t + o.S, 0), saatToplami: ozet.reduce((t, o) => t + o.H, 0), toplamKesin, kesinDegil: !yazimKesin ? 'e.kesinDegil' : alan.uyari.some(u => u.kod === 'sureBelirsiz') ? 'e.sureBelirsiz' : !alan.kesin ? 'e.eksikToplam' : null, sayiYazimi: yazim, donemTuru, zorPay, dalga, sutunlar: okunan.sutunlar, uyum: fark, uyari, tipler: kisiler.reduce((m, p) => { m[p.tip] = (m[p.tip] || 0) + 1; return m; }, {}) } };
 }
