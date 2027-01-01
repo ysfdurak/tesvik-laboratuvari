@@ -47,3 +47,11 @@ test('TSV-04: sürüm her yerde aynı (model.js, paket, kilit, DURUM.md, sürüm
 test('TSV-04: README test sayısı ve doldurulmamış yer tutucu yazmaz', () => {
   assert.doesNotMatch(R('README.md'), /\b\d+ (?:birim |otomatik )?test\b|\[[^\]\n]*bağlanınca[^\]\n]*\]/);
 });
+
+test('özet cümlesi değişmeyen değere yüzde yazmaz, değişene yazar (1 Ocak 2027)', () => {
+  const r = (b, dil) => ozetCumle(calistir({ kural: { taban: 30000, bloklar: [{ tur: 'adet', oran: 0.3, esik: 0 }, ...b] }, ekip: {}, tohum: 3, gerceklesme: 5 }), dil);
+  const sabit = [{ tur: 'tavan', tutar: 0 }];
+  assert.match(r(sabit, 'tr'), /çıktı değişmiyor; .*maliyet değişmiyor\./); assert.match(r(sabit, 'en'), /output is unchanged; .*per work unit is unchanged\./);
+  for (const dil of ['tr', 'en']) assert.doesNotMatch(r(sabit, dil), /%0|\b0%/);
+  assert.match(r([], 'tr'), /çıktı %[\d,]+ artıyor; .*maliyet %[\d,]+ düşüyor\./); assert.match(r([], 'en'), /output rises by [\d.]+%; .*per work unit falls by [\d.]+%\./);
+});

@@ -3,6 +3,7 @@
 ## Yayınlanmadı
 
 - **Aynı kişinin farklı yazımı tek kişi sayılır.** "ALİ YILMAZ", "Ali Yılmaz" ve iki boşluklu "Ali  Yılmaz" üç ayrı çalışan oluyor, hızları ayrı hesaplanıyordu. Artık birleşir ve kaç kişinin adında bu olduğu yazar. "Ali Y." ya da "Ali Yılmazer" ayrı kalır.
+- **Özet cümlesinde "maliyet %0 değişmiyor" yazmıyor**; "maliyet değişmiyor" yazar.
 - **English.** Different spellings of the same name (upper/lower case, extra spaces) are counted as one person, and the page says how many.
 
 ## 0.2.3 · 1 Ocak 2027
