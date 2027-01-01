@@ -217,14 +217,16 @@ function cizKalibre() {
       <td class="say">${esc(bicim(S.lang, p.v * p.e0 * OZEN[p.q0].hiz, 1))}</td><td class="say">${esc(bicim(S.lang, p.k * OZEN[p.q0].hata, 2))}</td><td>${esc(p.kaynak.v === 'dokum' ? L('e.dokumden') : L('e.tipten'))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 // Son yüklenen döküm yalnız bellekte durur (saklanmaz): sayı yazımı seçilince aynı dosya seçilen yazımla yeniden okunur
-let sonDokum = null;
+let sonDokum = null, okuma = 0; // okuma: hesap bitmeden başka döküm seçilirse geç biten eskisi ekibin yerine yazılmaz
 async function dokumYukle(f, sayiYazimi) {
+  const benim = ++okuma;
   $('kalibre').innerHTML = `<p class="muted">${esc(L('e.okunuyor'))}</p>`;
   const bytes = await f.arrayBuffer(), kural = S.ekip.bugun >= 0 ? S.kurallar[S.ekip.bugun] : { taban: aktifKural().taban, bloklar: [] };
   try {
     const r = await istek('dokum', { bytes, ad: f.name, secenek: { kural, ortam: S.ortam, takmaAd: $('takma').checked, dil: S.lang, sayiYazimi } }, [bytes]);
+    if (benim !== okuma) return;
     S.ekip.kisiler = r.kisiler; S.ekip.rapor = r.rapor; S.ortam = r.ortam; cizEkip();
-  } catch (x) { $('kalibre').innerHTML = `<p class="hata">${esc(hataMetni(x))}</p>`; }
+  } catch (x) { if (benim === okuma) $('kalibre').innerHTML = `<p class="hata">${esc(hataMetni(x))}</p>`; }
 }
 $('p-ekip').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -254,8 +256,8 @@ $('p-ekip').addEventListener('change', async e => {
   if (el.id === 'dosya' && el.files && el.files[0]) {
     const f = el.files[0];
     if (f.size > 20 * 1024 * 1024) { $('kalibre').innerHTML = `<p class="hata">${esc(L('hataKod.tooLarge'))}</p>`; return; }
+    el.value = ''; // beklemeden: okunurken seçilen ikinci dosyayı silmesin
     sonDokum = f; await dokumYukle(f);
-    el.value = '';
   }
 });
 

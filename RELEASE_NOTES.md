@@ -1,5 +1,16 @@
 # Sürüm notları
 
+## 0.2.2 · 1 Ocak 2027
+
+- **Toplam satırı çalışan sayılmaz.** Dökümün sonundaki "TOPLAM" ve Excel alt toplamları ayrılır, kaç satır olduğu söylenir.
+- **"Zor %" sütununda 1, yüzde 1'dir.** Eskiden %100 zor iş sayılıyordu.
+- **"Süre (dk)" dakika okunur** ve saate çevrilir.
+- **Son seçtiğin döküm kalır.** Büyük dosya okunurken başkasını seçince eskisi geri gelmez.
+
+**Eski dosyalarında ne değişir?** Toplam satırı, yüzde sütununda 1 ya da dakika sütunu olan dökümde ekip değişir; ötekiler aynı.
+
+- **English.** Total rows are no longer counted as a person, 1 under "Hard %" means 1 percent, and a duration in minutes is converted to hours. Choosing another report while a large one is loading no longer brings the old one back.
+
 ## 0.2.1 · 28 Aralık 2026
 
 - **Not sütunu boş dökümler okunuyor.** Son sütunu çoğunlukla boş, saati `40,5` gibi yazılmış CSV'de araç "Gerekli sütun bulunamadı" diyordu.
