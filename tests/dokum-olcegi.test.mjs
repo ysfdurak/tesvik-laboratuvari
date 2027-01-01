@@ -58,3 +58,15 @@ test('Excel yüzde biçimli "Zor %" hücresi: %100 ve %0 olduğu gibi okunur, y�
   yakin(await kitap(9, 1, 0), 0.5); yakin(await kitap(9, 1, 1), 1); yakin(await kitap(170, 1, 0, 0.5), 0.5); yakin(await kitap(9, 0.25, 0.35), 0.3);
   yakin(await kitap(0, 1, 0), 0.005);   // düz sayı: 1, yüzde 1'dir
 });
+
+test('aynı kişinin farklı yazımı tek kişi sayılır ve söylenir; başka adlar ayrı kalır', () => {
+  const r = oku(['Kişi', 'Hafta', 'Satır', 'Saat'], ['ALİ YILMAZ', 1, 1000, 40], ['Ali Yılmaz', 2, 900, 40], ['Ali  Yılmaz ', 3, 800, 40], ['ALI YILMAZ', 4, 700, 40], ['Işıl Su', 1, 500, 20], ['IŞIL SU', 2, 500, 20], ['Can', 1, 600, 30]);
+  assert.deepEqual([r.kisiSayisi, r.kayitSayisi, r.satirToplami, r.saatToplami], [3, 7, 5000, 230]);
+  assert.equal(r.uyari.find(u => u.kod === 'ayniKisi').n, 2);
+  // Hız, birleşen satırların toplamından: Ali 3.400 satır / 160 saat
+  const k = kalibreEt(dokumOku([['Kişi', 'Satır', 'Saat'], ['ALİ YILMAZ', 1000, 40], ['Ali Yılmaz', 900, 40], ['Can', 950, 40]]), { kural: { bloklar: [] }, takmaAd: false });
+  assert.deepEqual(k.kisiler.map(p => p.ad), ['ALİ YILMAZ', 'Can']); assert.ok(Math.abs(k.kisiler[0].v / k.kisiler[1].v - 1) < 0.01, 'iki kişinin saatlik hızı aynı: 1.900/80 ve 950/40');
+  const ayri = oku(['Kişi', 'Satır', 'Saat'], ['Ali Yılmaz', 900, 40], ['Ali Yılmazer', 900, 40], ['Ali Y.', 900, 40], ['A-12', 900, 40], ['A12', 900, 40], ['Sule', 900, 40], ['Şule', 900, 40]);
+  assert.equal(ayri.kisiSayisi, 7); assert.ok(!kod(ayri).includes('ayniKisi'));
+  for (const dil of ['tr', 'en']) assert.match(t(dil, 'uyari.ayniKisi', { n: 2 }), /^2 /);
+});
