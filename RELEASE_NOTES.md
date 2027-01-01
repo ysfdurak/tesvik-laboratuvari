@@ -1,15 +1,25 @@
 # Sürüm notları
 
+## 0.2.3 · 1 Ocak 2027
+
+- **"Çalışma Dakikası" dakika okunur.** 0.2.2 bu başlığı saat sayıyordu: 4.680 dakika 4.680 saat oluyordu. Başlıkta iki birim varsa ("Süre (saat/dk)") değer saat okunur, çevrilmez ve bu yazar.
+- **Adı farklı toplam satırı da ayrılır.** "Depo Toplamı", "GENEL TOPLAM (3 kişi)" çalışan sayılmaz. Adı anlaşılmayan son satır, ötekilerin toplamına tam eşitse ayrılır ve söylenir; soyadı Toplam olan kişi kalır.
+- **Excel'de yüzde biçimli %100 hücresi %100 okunur.**
+
+**Eski dosyalarında ne değişir?** "Çalışma Dakikası" ya da "Süre dakikası" başlıklı dökümü 0.2.2 ile açtıysan yeniden aç. Ötekiler aynı.
+
+- **English.** "Work minutes" and similar headers are read as minutes (0.2.2 read some of them as hours); a header with two units is reported instead of converted. Total rows such as "Shift total" are recognised, and a percent-formatted 100% cell in Excel means 100 percent.
+
 ## 0.2.2 · 1 Ocak 2027
 
-- **Toplam satırı çalışan sayılmaz.** Dökümün sonundaki "TOPLAM", "Depo Toplamı", "GENEL TOPLAM (3 kişi)" ve Excel alt toplamları ayrılır, kaç satır olduğu söylenir. Adı anlaşılmayan son satır da ötekilerin toplamına tam eşitse ayrılır; soyadı Toplam olan kişi kalır.
-- **"Zor %" sütununda 1, yüzde 1'dir.** Eskiden %100 zor iş sayılıyordu. Excel'de yüzde biçimli %100 hücresi ise %100 okunur.
-- **"Süre (dk)" ve "Çalışma Dakikası" dakika okunur**, saate çevrilir. Başlıkta iki birim varsa ("Süre (saat/dk)") değer saat okunur, çevrilmez ve bu yazar.
+- **Toplam satırı çalışan sayılmaz.** Dökümün sonundaki "TOPLAM" ve Excel alt toplamları ayrılır, kaç satır olduğu söylenir.
+- **"Zor %" sütununda 1, yüzde 1'dir.** Eskiden %100 zor iş sayılıyordu.
+- **"Süre (dk)" dakika okunur** ve saate çevrilir.
 - **Son seçtiğin döküm kalır.** Büyük dosya okunurken başkasını seçince eskisi geri gelmez.
 
 **Eski dosyalarında ne değişir?** Toplam satırı, yüzde sütununda 1 ya da dakika sütunu olan dökümde ekip değişir; ötekiler aynı.
 
-- **English.** Total rows ("Total", "Shift total") are no longer counted as a person, 1 under "Hard %" means 1 percent, and a duration in minutes is converted to hours; a header with two units is reported instead of converted. Choosing another report while a large one is loading no longer brings the old one back.
+- **English.** Total rows are no longer counted as a person, 1 under "Hard %" means 1 percent, and a duration in minutes is converted to hours. Choosing another report while a large one is loading no longer brings the old one back.
 
 ## 0.2.1 · 28 Aralık 2026
 
