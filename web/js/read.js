@@ -109,7 +109,7 @@ function sheetRows(xml, shared, dateStyle, date1904, pctStyle, yuzde) {
       else if (t === 'e') v = null;
       else if (vm) { const num = Number(vm[1]); v = dateStyle[s] ? serialToDate(num, date1904) : num; if (pctStyle[s]) (yuzde[ci] ||= new Set()).add(ri); }
       if (v === '') v = null;
-      if (v != null) { out[ci] = v; if (++cells > LIMITS.cells) throw Object.assign(new Error('tooManyCells'), { code: 'tooManyCells' }); }
+      if (v != null) { out[ci] = v; if (++cells > LIMITS.cells) throw Object.assign(new Error('tooLarge'), { code: 'tooLarge' }); }
     }
     for (let k = 0; k < out.length; k++) if (out[k] === undefined) out[k] = null;
     rows[ri] = out;
