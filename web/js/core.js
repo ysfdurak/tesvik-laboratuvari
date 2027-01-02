@@ -105,15 +105,15 @@ export function ozetCumle(sonuc, dil = 'tr') {
   const d = degisim(sonuc.S, sonuc.B), M = sonuc.S.M, tr = dil !== 'en';
   if (!derle(sonuc.kural).degiskenVar && !sonuc.kural.bloklar.some(b => b.tur === 'hata')) return tr ? 'Prim yok: herkes alışkanlığıyla çalışır. Bu, diğer kuralların karşılaştırıldığı başlangıç noktasıdır.' : 'No bonus: everyone works out of habit. This is the baseline other rules are compared with.';
   const ilk = sonuc.bulgular.find(b => b.onem !== 'dusuk');
-  const yon = (x, a, z) => Math.abs(x) < 0.0005 ? (tr ? 'değişmiyor' : 'is unchanged') : (x > 0 ? a : z);
+  // Değişmeyen değerin yüzdesi yazılmaz ("maliyet %0 değişmiyor" çıkıyordu)
+  const yon = (x, a, z) => Math.abs(x) < 0.0005 ? (tr ? 'değişmiyor' : 'is unchanged') : tr ? `${yz(dil, Math.abs(x))} ${x > 0 ? a : z}` : `${x > 0 ? a : z} by ${yz(dil, Math.abs(x))}`;
   const kat = sonuc.ortam.maliyetKat, isv = kat > 1 ? (tr ? ` (işverene ${tl(dil, M.primKisi * kat)})` : ` (${tl(dil, M.primKisi * kat)} for the employer)`) : '';
   const prim = M.primKisi >= 0
     ? (tr ? `kişi başı brüt prim ayda ${tl(dil, M.primKisi)}${isv}` : `the gross bonus is ${tl(dil, M.primKisi)} per person a month${isv}`)
     : (tr ? `kişi başı ayda ortalama ${tl(dil, -M.primKisi)} kesinti var` : `people lose ${tl(dil, -M.primKisi)} a month on average`);
   let s = tr
-    ? `Modele göre bu kuralla çıktı ${yz(dil, Math.abs(d.cikti))} ${yon(d.cikti, 'artıyor', 'azalıyor')}; ${prim}, iş birimi başına maliyet ${yz(dil, Math.abs(d.birimMaliyet))} ${yon(d.birimMaliyet, 'artıyor', 'düşüyor')}.`
-    : `In the model, with this rule output ${yon(d.cikti, 'rises', 'falls')} by ${yz(dil, Math.abs(d.cikti))}; ${prim} and cost per work unit ${yon(d.birimMaliyet, 'rises', 'falls')} by ${yz(dil, Math.abs(d.birimMaliyet))}.`;
-  s = s.replace(/%0 (değişmiyor)/, '$1').replace(/ by 0% is unchanged/, ' is unchanged');
+    ? `Modele göre bu kuralla çıktı ${yon(d.cikti, 'artıyor', 'azalıyor')}; ${prim}, iş birimi başına maliyet ${yon(d.birimMaliyet, 'artıyor', 'düşüyor')}.`
+    : `In the model, with this rule output ${yon(d.cikti, 'rises', 'falls')}; ${prim} and cost per work unit ${yon(d.birimMaliyet, 'rises', 'falls')}.`;
   if (ilk) s += (tr ? ' Dikkat: ' : ' Watch out: ') + bulguMetni(ilk, dil).baslik.toLocaleLowerCase(tr ? 'tr' : 'en') + '.';
   else s += tr ? ' Belirgin bir açık bulunmadı.' : ' No clear loophole found.';
   return s;

@@ -3,7 +3,10 @@
 ## Yayınlanmadı
 
 - **Aynı kişinin farklı yazımı tek kişi sayılır.** "ALİ YILMAZ", "Ali Yılmaz" ve iki boşluklu "Ali  Yılmaz" üç ayrı çalışan oluyor, hızları ayrı hesaplanıyordu. Artık birleşir ve kaç kişinin adında bu olduğu yazar. "Ali Y." ya da "Ali Yılmazer" ayrı kalır.
+- **Özet cümlesinde "maliyet %0 değişmiyor" yazmıyor**; "maliyet değişmiyor" yazar.
+- **Çok fazla hücreli dökümde "Dosya çok büyük" yazar**; önceden hata kodu görünüyordu.
 - **English.** Different spellings of the same name (upper/lower case, extra spaces) are counted as one person, and the page says how many.
+- **English.** A report with too many cells now says that the file is too large instead of showing an error code.
 
 ## 0.2.3 · 1 Ocak 2027
 
